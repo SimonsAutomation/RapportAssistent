@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<!-- CldSCS 20261114 - Browser spell check off for the whole page: an enhanced spell check sends the typed text to Google or Microsoft (D-038) -->
+<html lang="de" spellcheck="false">
+<head>
+<meta charset="utf-8">
+<!-- CldSCS 20261114 - Prototype V 01.00.00 (ToDo #7, scope D-030). No network access (D-002). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RapportAssistent</title>
+<style>
+/* CldSCS 20261114 - Layout of the prototype: one page, one column (D-024) */
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #d0d5dd;
+  --accent: #1f5fbf; --accent-soft: #e3ecfb; --chip: #dbe7fb; --chip-text: #12407f;
+  --error: #b42318; --error-soft: #fdecea; --warn: #9a5b00; --warn-soft: #fff4df;
+  --ok: #1a7f37; --ok-soft: #e6f4ea; --ki: #7a4cc2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 "Segoe UI", Arial, sans-serif; }
+button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; color: var(--text); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--error); }
+button.small { padding: 1px 8px; font-size: 13px; }
+button.icon { padding: 1px 8px; min-width: 32px; }
+button.icon.has { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+textarea, input[type=text] { font: inherit; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; background: #fff; width: 100%; }
+textarea { resize: vertical; min-height: 80px; }
+textarea[readonly] { background: #fafbfc; }
+header.top { position: sticky; top: 0; z-index: 20; background: #1d2330; color: #fff;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 8px 16px; }
+header .brand { display: flex; align-items: baseline; gap: 10px; }
+header .name { font-size: 18px; font-weight: 600; }
+header .ver { color: #c3c9d4; }
+header .proto { background: #f0b429; color: #1d2330; border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 600; }
+header .file { color: #c3c9d4; font-size: 13px; }
+header nav { display: flex; flex-wrap: wrap; gap: 6px; }
+header nav button { background: #2c3446; color: #fff; border-color: #3d4760; }
+header nav button.danger { color: #ffb4ab; }
+header nav .sep { width: 10px; }
+main { max-width: 1050px; margin: 0 auto; padding: 16px 16px 80px; }
+section.area { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 16px; }
+section.area > h2 { margin: 0 0 10px; font-size: 17px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+/* CldSCS 20261116 - Rapportart selection beside the heading "Rapport" and its edit panel (D-044) */
+.areahead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 10px; }
+.areahead > h2 { margin: 0 12px 0 0; font-size: 17px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+.areahead label { font-weight: 600; font-size: 14px; }
+select { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; background: #fff; min-width: 200px; }
+.typebox { border: 1px solid var(--line); border-radius: 8px; background: var(--accent-soft); padding: 10px 12px; margin-bottom: 10px; }
+.typebox[hidden], .typebox [hidden] { display: none; }
+.typebox label { display: block; font-weight: 600; font-size: 14px; margin: 6px 0 3px; }
+.typebox label:first-child { margin-top: 0; }
+.typebox textarea { min-height: 90px; }
+.typebtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.banner { max-width: 1050px; margin: 12px auto 0; padding: 10px 14px; border-radius: 8px;
+  background: var(--warn-soft); border: 1px solid #f3d19c; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.banner[hidden] { display: none; }
+/* Private data */
+.priv-row { display: grid; grid-template-columns: 150px 1fr 90px 1fr 36px 40px; gap: 6px 8px;
+  align-items: center; margin-bottom: 6px; }
+.priv-row.p { grid-template-columns: 150px 1fr 36px 40px; }
+.priv-row label { font-weight: 600; font-size: 14px; }
+.priv-row .olabel { font-weight: 400; color: var(--muted); text-align: right; }
+.priv-group + .priv-group { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 4px; }
+.msgs { margin: 6px 0 0; padding: 0; list-style: none; }
+.msgs li { padding: 4px 8px; border-radius: 6px; margin-top: 4px; font-size: 14px; }
+.msgs li.warn { background: var(--warn-soft); color: var(--warn); }
+.msgs li.error { background: var(--error-soft); color: var(--error); }
+.msgs li.info { background: var(--accent-soft); color: var(--chip-text); }
+.msgs li.ok { background: var(--ok-soft); color: var(--ok); }
+/* Fields (notes and Rapport) */
+.field { margin: 10px 0 14px; }
+.fhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.fhead .ftitle { flex: 1; margin: 0; font-weight: 600; }
+.fhead .ftitle .no { color: var(--muted); margin-right: 6px; }
+.copied { color: var(--ok); font-size: 13px; }
+.desc { margin: 4px 0 6px; }
+.desc textarea { min-height: 54px; background: var(--accent-soft); }
+.editor { position: relative; min-height: 54px; border: 1px solid var(--line); border-radius: 6px;
+  padding: 7px 9px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+.editor:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+/* CldSCS 20261116 - Height of Notizen and Rapport adjustable with the handle at the bottom right (D-042) */
+.editor.notes, .editor.rich { resize: vertical; overflow: auto; }
+.editor.notes { height: 200px; min-height: 80px; }
+.editor.rich { height: 480px; min-height: 120px; }
+/* CldSCS 20261116 - Formatted Rapport field (D-041): headings, lists, paragraphs */
+.editor.rich h1, .editor.rich h2, .editor.rich h3 { margin: 6px 0 2px; line-height: 1.3; }
+.editor.rich h1 { font-size: 19px; }
+.editor.rich h2 { font-size: 17px; }
+.editor.rich h3 { font-size: 15.5px; }
+/* CldSCS 20261116 - Automatic heading numbers 1 / 1.1 / 1.1.1, display only; a missing level shows 0 (D-045) */
+.editor.rich { counter-reset: rh1 rh2 rh3; }
+.editor.rich h1 { counter-increment: rh1; counter-reset: rh2 rh3; }
+.editor.rich h2 { counter-increment: rh2; counter-reset: rh3; }
+.editor.rich h3 { counter-increment: rh3; }
+.editor.rich h1::before { content: counter(rh1); margin-right: .5em; }
+.editor.rich h2::before { content: counter(rh1) "." counter(rh2); margin-right: .5em; }
+.editor.rich h3::before { content: counter(rh1) "." counter(rh2) "." counter(rh3); margin-right: .5em; }
+.editor.rich ul, .editor.rich ol { margin: 0; padding-left: 26px; }
+.toolbar { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; }
+.toolbar button { padding: 1px 8px; min-width: 32px; font-size: 13px; }
+.toolbar .gap { width: 8px; }
+.editor.is-empty::before { content: attr(data-hint); color: #98a2b3; font-style: italic;
+  position: absolute; left: 10px; top: 7px; right: 10px; pointer-events: none; white-space: normal; }
+.field.imported .editor { border-left: 4px solid var(--ki); }
+.chip { background: var(--chip); color: var(--chip-text); border-radius: 4px; padding: 0 3px;
+  white-space: nowrap; cursor: default; user-select: all; }
+.hit { cursor: pointer; }
+.hit.priv, .hit.sim { text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
+.hit.priv { background: var(--error-soft); }
+.hit.plate { text-decoration: underline dotted var(--warn); text-underline-offset: 3px; background: var(--warn-soft); }
+.status { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.badge { background: #efe7fb; color: var(--ki); border-radius: 4px; padding: 0 6px; font-size: 13px; }
+.status .msgs { flex-basis: 100%; }
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; flex-basis: 100%; }
+.diff > div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; white-space: pre-wrap;
+  font-size: 14px; background: #fafbfc; }
+.diff h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+/* KI area */
+details.instr summary { cursor: pointer; font-weight: 600; }
+details.instr textarea { margin-top: 6px; min-height: 120px; }
+#kiOut { min-height: 220px; font-family: Consolas, monospace; font-size: 13px; }
+#kiIn { min-height: 160px; font-family: Consolas, monospace; font-size: 13px; }
+.check { border: 1px solid #f1b8b2; background: var(--error-soft); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+.check > p { margin: 0 0 4px; color: var(--error); font-weight: 600; }
+.check ul { margin: 0; padding: 0; list-style: none; }
+.check li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px solid #f6d3cf; font-size: 14px; }
+.check li:first-child { border-top: 0; }
+.check li span.t { flex: 1; min-width: 240px; }
+.ro { border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: #fafbfc;
+  white-space: pre-wrap; min-height: 40px; }
+.ro.empty { color: var(--muted); font-style: italic; }
+/* Popups */
+.suggest, .popup { position: absolute; z-index: 50; background: #fff; border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 8px 24px rgba(16,24,40,.16); padding: 4px; min-width: 220px; }
+.suggest[hidden], .popup[hidden] { display: none; }
+.suggest div { padding: 5px 9px; border-radius: 6px; cursor: pointer; }
+.suggest div.sel { background: var(--accent-soft); }
+.suggest div small { color: var(--muted); margin-left: 6px; }
+.popup p { margin: 4px 8px 6px; font-size: 13px; color: var(--muted); }
+.popup button { display: block; width: 100%; text-align: left; border: 0; margin: 1px 0; }
+.popup button:hover { background: var(--accent-soft); }
+.overlay { position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 60; display: flex;
+  align-items: center; justify-content: center; }
+.overlay[hidden] { display: none; }
+.overlay .dlg { background: #fff; border-radius: 10px; padding: 18px 20px; max-width: 460px; }
+.overlay .dlg h3 { margin: 0 0 8px; font-size: 16px; }
+.overlay .dlg div { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 70;
+  background: #1d2330; color: #fff; padding: 9px 16px; border-radius: 8px; max-width: 90vw; }
+.toast.error { background: var(--error); }
+.toast.warn { background: #8a5300; }
+.toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="name">RapportAssistent</span>
+    <span class="ver" id="ver"></span>
+    <span class="proto">Prototyp</span>
+    <span class="file" id="fileName"></span>
+  </div>
+  <nav>
+    <button id="btnOpen">Öffnen</button>
+    <button id="btnSave">Speichern</button>
+    <button id="btnSaveAs">Speichern unter</button>
+    <span class="sep"></span>
+    <button id="btnRedo" disabled title="Im Prototyp nicht verfügbar">Vor</button>
+    <button id="btnUndo" disabled title="Im Prototyp nicht verfügbar">Zurück</button>
+    <span class="sep"></span>
+    <!-- CldSCS 20261114 - Button text "Löschen" instead of "Clear" (D-037) -->
+    <button id="btnClear" class="danger" title="Rapport, Notizen, Privatdaten und KI-Felder löschen">Löschen</button>
+    <span class="sep"></span>
+    <!-- CldSCS 20261114 - Info about the Windows clipboard cloud sync (D-040) -->
+    <button id="btnInfo" title="Hinweise zum Datenschutz">Info</button>
+  </nav>
+</header>
+
+<div id="restore" class="banner" hidden>
+  <span id="restoreText"></span>
+  <button id="btnRestore" class="primary">Wiederherstellen</button>
+  <button id="btnDiscard">Verwerfen</button>
+</div>
+
+<main>
+  <section class="area" id="secPrivat">
+    <h2>Privatdaten</h2>
+    <div id="privList"></div>
+    <p class="hint">[+] fügt eine weitere Person derselben Rolle hinzu (z. B. Beschuldigter 2 mit Objekt B2). Eine Rolle pro Person. Objekt P = Objekt ohne dazugehörige Person.</p>
+    <ul class="msgs" id="privWarn"></ul>
+  </section>
+
+  <section class="area" id="secNotes">
+    <h2>Notizen</h2>
+  </section>
+
+  <!-- CldSCS 20261116 - One formatted Rapport field below the notes instead of one field per chapter (D-041) -->
+  <section class="area" id="secRapport">
+    <!-- CldSCS 20261116 - Rapportart with its own KI instruction, list kept in the settings (D-044) -->
+    <div class="areahead">
+      <h2>Rapport</h2>
+      <label for="rtype">Rapportart</label>
+      <select id="rtype"></select>
+      <button id="btnType" class="icon" title="Rapportarten bearbeiten" aria-expanded="false" aria-controls="typeBox">✎</button>
+    </div>
+    <div id="typeBox" class="typebox" hidden>
+      <div id="typeEdit">
+        <label for="typeName">Name der Rapportart</label>
+        <input type="text" id="typeName" spellcheck="false" maxlength="60">
+        <ul class="msgs" id="typeMsg"></ul>
+        <label for="typeInstr">KI-Anweisung der Rapportart</label>
+        <textarea id="typeInstr" spellcheck="false" placeholder="Was muss die KI bei dieser Rapportart beachten? z. B. Aufbau, Inhalte, Begriffe."></textarea>
+      </div>
+      <p class="hint" id="typeNone">Keine Rapportart gewählt. Rapportart in der Liste wählen oder eine neue erstellen.</p>
+      <p class="hint">Wird bei „Kopieren mit Anweisungen“ nach der allgemeinen KI-Anweisung mitgegeben. Die Rapportarten gelten für alle Rapporte; der Rapport speichert nur den Namen der gewählten Rapportart.</p>
+      <div class="typebtns">
+        <button id="btnTypeNew">Neue Rapportart</button>
+        <button id="btnTypeDel" class="danger">Rapportart löschen</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="area" id="secKi">
+    <h2>KI</h2>
+    <details class="instr" id="instrBox">
+      <summary>Allgemeine KI-Anweisung</summary>
+      <textarea id="instr" spellcheck="false"></textarea>
+      <p class="hint">Wird bei „Kopieren mit Anweisungen“ nach den festen Regeln mitgegeben. Gilt für alle Rapporte und bleibt nach „Löschen“ in der Kopfzeile erhalten. Zeitform und Erzählperspektive hier festlegen.</p>
+    </details>
+
+    <div class="field">
+      <div class="fhead">
+        <h3 class="ftitle">Anonymisierter Rapport für KI</h3>
+        <button id="btnCopyFull" class="primary">Kopieren mit Anweisungen</button>
+        <button id="btnCopyShort">Nur Rapport kopieren</button>
+      </div>
+      <p class="hint">Hier wird eine anonymisierte Version des Rapports ausgegeben. Diese Version darf an eine KI gesendet werden. Formatierungen stehen als Auszeichnung im Text (**fett**, *kursiv*, &lt;u&gt;unterstrichen&lt;/u&gt;, # Überschrift, - Liste). „Nur Rapport kopieren“ kopiert nur die Felder, die seit der letzten Übernahme geändert wurden.</p>
+      <div id="check"></div>
+      <textarea id="kiOut" readonly spellcheck="false"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="fhead">
+        <h3 class="ftitle">Anonymisierter Rapport von KI</h3>
+        <button id="btnImport" class="primary">Übernehmen</button>
+      </div>
+      <textarea id="kiIn" spellcheck="false" placeholder="Hier wird der von der KI überarbeitete Rapport eingefügt, welcher dann wieder ent-anonymisiert wird."></textarea>
+      <ul class="msgs" id="kiLog"></ul>
+    </div>
+
+    <div class="field">
+      <div class="fhead"><h3 class="ftitle">Hinweise der KI</h3></div>
+      <div id="kiNotes" class="ro"></div>
+    </div>
+  </section>
+</main>
+
+<div id="suggest" class="suggest" hidden></div>
+<div id="popup" class="popup" hidden></div>
+<div id="confirm" class="overlay" hidden>
+  <div class="dlg">
+    <p id="confirmText"></p>
+    <div><button id="confirmOk" class="primary"></button><button id="confirmCancel">Abbrechen</button></div>
+  </div>
+</div>
+<!-- CldSCS 20261114 - Info dialog: the clipboard cloud sync of Windows sends copied text to Microsoft (D-040) -->
+<div id="info" class="overlay" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <h3 id="infoTitle">Hinweis zum Datenschutz</h3>
+    <p>Der RapportAssistent kopiert den Rapport über die Windows-Zwischenablage. Ist in Windows die Synchronisierung der Zwischenablage eingeschaltet, wird jeder kopierte Text an Microsoft gesendet, auch der Rapport mit Privatdaten für Word.</p>
+    <p><b>Die Synchronisierung muss ausgeschaltet sein:</b><br>
+    Windows-Einstellungen → System → Zwischenablage → „Auf allen Geräten synchronisieren“ ausschalten.</p>
+    <div><button id="infoClose" class="primary">Schliessen</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+// CldSCS 20261114 - Prototype V 01.00.00 (ToDo #7). Scope D-030: no undo / redo, no settings
+// export / import, "Änderungen anzeigen" without marking the differences.
+// Every change of the state goes through dispatch() (ProjectStandards 3, D-011), so that the
+// undo history can be added there later (ToDo #14).
+
+const APP_VERSION = '01.00.12';
+const LS_SETTINGS = 'RapportAssistent.settings';
+const LS_AUTOSAVE = 'RapportAssistent.autosave';
+const FILE_APP = 'RapportAssistent';
+const FILE_TYPE = 'rapport';
+
+// ---------------------------------------------------------------------------------------------
+// Reference data (ProjectDocumentation 2)
+// ---------------------------------------------------------------------------------------------
+
+// CldSCS 20261116 - The Rapport is one formatted field; its chapters are headings in the text (D-041).
+// The chapter table of V 01.00.08 is only used to convert report files of V 01.00.08 and older
+// (migrateChapters()).
+const OUTLINE = [
+  { no: '1', title: 'Ausgangslage', heading: true },
+  { no: '1.1', title: 'Meldung und Ausrückung' },
+  { no: '1.2', title: 'Angetroffene Situation', heading: true },
+  { no: '1.2.1', title: 'Personen' },
+  { no: '1.2.2', title: 'Fahrzeuge',
+    hint: 'Die unfallbeteiligten Fahrzeuge befanden sich noch in ihren Endstellungen / oder waren vor dem Eintreffen der Polizei weggefahren worden, etc.' },
+  { no: '1.2.3', title: 'Verkehr / Verkehrsbehinderung' },
+  { no: '2', title: 'Ermittlungen', heading: true },
+  { no: '2.1', title: 'Örtliche Verhältnisse' },
+  { no: '2.2', title: 'Fahrzeug und Spuren', heading: true },
+  { no: '2.2.1', title: 'Fahrzeuge',
+    hint: 'Der Personenwagen XY befand sich… (Beschrieb Endstellung mit Massen, Hinweis auf Fotodokumentation, etc.)' },
+  { no: '2.2.2', title: 'Spuren' },
+  { no: '2.3', title: 'Kollisionsstelle' },
+  { no: '2.4', title: 'Abklärungen' },
+  { no: '2.5', title: 'Aussagen' },
+  { no: '2.6', title: 'Opferhilfe' },
+  { no: '2.7', title: 'Anzeigestellung' },
+  { no: '2.8', title: 'Bemerkungen' },
+  { no: '3', title: 'Ergebnis', heading: true },
+  { no: '3.1', title: 'Unfallhergang' },
+];
+const NOTES_KEY = 'NOTIZEN';
+const NOTES_HINT = 'Hier wird der Rapport entworfen. Alle hier festgehaltenen Informationen müssen schlussendlich in den Rapport übernommen werden.';
+// CldSCS 20261116 - Rapport field: pasted from Word and copied back to Word with formatting (D-041)
+const RAPPORT_KEY = 'RAPPORT';
+const RAPPORT_HINT = 'Rapport aus Word hier einfügen. Fett, kursiv, unterstrichen, Überschriften und Listen bleiben erhalten. Mit ⧉ zurück nach Word kopieren.';
+const FIELD_KEYS = [NOTES_KEY, RAPPORT_KEY];
+const FIELD_NAME = { [NOTES_KEY]: 'Notizen', [RAPPORT_KEY]: 'Rapport' };
+// Block type of a Rapport line: paragraph, heading 1 - 3, bulleted list, numbered list (D-041)
+const BLOCK_TYPES = ['p', 'h1', 'h2', 'h3', 'ul', 'ol'];
+// Custom clipboard type: keeps data chips when text is copied between the fields of the program
+const CLIP_TYPE = 'application/x-rapportassistent+json';
+
+// Kinds of private data entries (D-021, D-022). P = object without person.
+const KINDS = ['B', 'G', 'A', 'P'];
+const ROLE = { B: 'Beschuldigter', G: 'Geschädigter', A: 'Auskunftsperson' };
+
+// Values of D-031
+const PLATE_RE = /\b[A-Z]{2} ?\d{1,6}\b/g;
+const SUGGEST_MIN = 3;
+
+// Fixed technical rules and default general KI instruction (ProjectDocumentation 2.4, D-029)
+const EXPORT_INTRO = 'Du überarbeitest einen Polizeirapport. Die Personendaten sind durch Platzhalter ersetzt.';
+const EXPORT_RULES = [
+  'TECHNISCHE REGELN (zwingend einhalten)',
+  '1. Platzhalter in doppelten eckigen Klammern stehen für echte Personen und Objekte:',
+  '   [[Beschuldigter 1]], [[Geschädigter 1]], [[Auskunftsperson 1]] = Person mit Rolle und Nummer.',
+  '   [[Objekt B1]] = Objekt (meist Kontrollschild) von Beschuldigter 1; G = Geschädigter,',
+  '   A = Auskunftsperson. [[Objekt P1]] = Objekt ohne zugeordnete Person.',
+  '2. Platzhalter genau so übernehmen: Klammern, Schreibweise, Rolle und Nummer nie ändern,',
+  '   nicht auflösen, keine neuen Platzhalter erfinden.',
+  '3. Platzhalter wie Eigennamen verwenden, ohne Artikel. Pronomen (er, sie) nur verwenden, wenn das',
+  '   Geschlecht aus dem Text eindeutig hervorgeht; sonst den Platzhalter wiederholen.',
+  // CldSCS 20261116 - Rules 4 - 8 for one Rapport field with formatting markup (D-043)
+  '4. Jeder Block beginnt mit einer Markierungszeile: === [NOTIZEN] ===, === [RAPPORT] ===,',
+  '   === [HINWEISE] ===. Markierungszeilen unverändert übernehmen.',
+  '5. Inhalt von === [NOTIZEN] === an der passenden Stelle in den Rapport einarbeiten. Den',
+  '   Block NOTIZEN nicht zurückgeben.',
+  '6. Antwort: immer den vollständigen Rapport unter === [RAPPORT] ===, auch die unveränderten',
+  '   Teile. Gliederung und Überschriften des Rapports beibehalten.',
+  // CldSCS 20261116 - Headings without numbers; the program numbers them (D-045)
+  '   Überschriften ohne Nummern; die Nummern setzt das Programm.',
+  '7. Keine Fakten erfinden oder ergänzen. Fehlende, unklare oder widersprüchliche Angaben',
+  '   sowie Notizen, die nicht in den Rapport eingearbeitet werden konnten, am Schluss unter',
+  '   === [HINWEISE] === auflisten, ein Hinweis pro Zeile.',
+  '8. Formatierung nur mit diesen Auszeichnungen: # Überschrift 1, ## Überschrift 2,',
+  '   ### Überschrift 3, "- " Aufzählung, "1. " nummerierte Liste, **fett**, *kursiv*,',
+  '   <u>unterstrichen</u>. Vorhandene Auszeichnungen beibehalten. Ein Absatz pro Zeile,',
+  '   keine Leerzeilen. Ein Zeichen mit vorangestelltem \\ (z.B. \\*) unverändert übernehmen.',
+  '   Keine andere Formatierung (Tabellen, Links), keine Codeblöcke, kein Text vor der ersten',
+  '   Markierungszeile. Keine neuen Listen oder Aufzählungen, ausser sie werden in der',
+  // CldSCS 20261116 - Also the KI instruction of the Rapportart may ask for lists (D-044)
+  '   allgemeinen Anweisung, der Anweisung zur Rapportart oder einer Feldbeschreibung verlangt.',
+].join('\n');
+const DEFAULT_INSTRUCTION = [
+  'Schreibe sachlich und neutral, ohne Wertungen und Vermutungen.',
+  'Schweizer Rechtschreibung: ss statt ß.',
+  'Verbessere Rechtschreibung, Grammatik und Verständlichkeit; der Inhalt bleibt gleich.',
+  'Aussagen von Personen als Aussagen kennzeichnen (indirekte Rede).',
+  'Nicht alle Kapitel müssen ausgefüllt sein; leere Kapitel bleiben leer, wenn in den Notizen nichts dazu steht.',
+].join('\n');
+// CldSCS 20261116 - Rapportarten with their KI instruction, written to the settings on the first
+// start; editable, deletable, new ones can be added (D-044)
+const DEFAULT_TYPES = [
+  { name: 'Unfall', instruction: [
+    'Rapport über einen Verkehrsunfall.',
+    'Unfallhergang chronologisch und nachvollziehbar beschreiben: Fahrtrichtungen, Kollisionsstelle, Endstellungen der Fahrzeuge, Spuren.',
+  ].join('\n') },
+  { name: 'Einbruch', instruction: [
+    'Rapport über einen Einbruchdiebstahl.',
+    'Tatort, Tatzeit oder Tatzeitraum, Vorgehen der Täterschaft (Einstieg, Werkzeugspuren), Deliktsgut und Sachschaden sachlich beschreiben.',
+  ].join('\n') },
+  { name: 'Schadenmeldung', instruction: [
+    'Rapport über eine Schadenmeldung.',
+    'Art und Umfang des Schadens, Schadenort, Zeitpunkt der Feststellung und Meldung sachlich beschreiben.',
+  ].join('\n') },
+];
+const TYPE_NEW_NAME = 'Neue Rapportart';
+
+// CldSCS 20261114 - Short export sends only the fields changed since the KI last saw them (D-036)
+// CldSCS 20261116 - The KI returns the complete Rapport also after a short export (D-043)
+const SHORT_EXPORT_LINE = 'Es gelten die Regeln der ersten Nachricht. Es folgen nur die Felder, die seit deiner letzten Antwort geändert wurden; die übrigen gelten unverändert. Gib wie immer den vollständigen Rapport zurück.';
+
+// User interface messages (German, ProjectStandards 8)
+const MSG = {
+  copiedKi: 'Anonymisierter Rapport in die Zwischenablage kopiert.',
+  // CldSCS 20261114 - Messages of the short export with changed fields only (D-036)
+  copiedKiChanged: (list) => `Geänderte Felder in die Zwischenablage kopiert: ${list}.`,
+  noKiChanges: 'Keine Änderungen seit der letzten Übernahme. Es wurde nichts kopiert.',
+  // CldSCS 20261116 - Messages for one Rapport field instead of chapters (D-041, D-043)
+  copiedRapport: 'Rapport mit Formatierung in die Zwischenablage kopiert.',
+  copyFailed: 'Kopieren in die Zwischenablage nicht möglich.',
+  noMarker: 'Keine Markierungszeile gefunden. Es wurde nichts übernommen.',
+  textBeforeMarker: 'Text vor der ersten Markierungszeile wurde nicht übernommen.',
+  extraBlock: (k) => `Unbekannter Block [${k}] in der Antwort: nicht übernommen.`,
+  duplicateBlock: (k) => `Block [${k}] kommt mehrmals vor: nur der erste wurde übernommen.`,
+  markerLoose: (line, k) => `Markierungszeile „${line}“ als [${k}] erkannt.`,
+  noRapport: 'Kein Block === [RAPPORT] === in der Antwort. Der Rapport bleibt unverändert.',
+  unknownPh: (list) => `Unbekannter Platzhalter ${list}: Rapport nicht übernommen.`,
+  missingPh: (ph) => `Platzhalter ${ph} fehlt in der Antwort.`,
+  correctedPh: (from, to) => `Platzhalter korrigiert: ${from} → ${to}`,
+  importDone: (changed) => changed ? 'KI-Antwort übernommen: Rapport geändert.' : 'KI-Antwort übernommen: Rapport unverändert.',
+  importError: 'Rapport nicht übernommen wegen Fehler.',
+  importWarnings: 'Warnungen beim Rapport.',
+  importEmpty: 'Das Feld „Anonymisierter Rapport von KI“ ist leer.',
+  // CldSCS 20261114 - Confirmation for the clear button of the notes (D-035)
+  // CldSCS 20261114 - Term "Löschen" instead of "Leeren" (D-037)
+  notesClearAsk: 'Notizen löschen? Rapport, Privatdaten und KI-Felder bleiben erhalten.',
+  dupName: (v, l) => `Gleicher Name in mehreren Zeilen: ${v} (${l}). Eine Rolle pro Person.`,
+  dupObject: (v, l) => `Gleiches Objekt in mehreren Zeilen: ${v} (${l}).`,
+  deleteUsed: (l) => `${l} wird im Rapport verwendet. Trotzdem löschen? Die Daten-Chips werden zu normalem Text und sperren den Export, bis die Stellen bereinigt sind.`,
+  // CldSCS 20261116 - Rapportarten are kept as well (D-044)
+  clearAsk: 'Rapport, Notizen, Privatdaten und KI-Felder löschen? Allgemeine KI-Anweisung, Rapportarten und Feldbeschreibungen bleiben erhalten.',
+  checkTitle: 'Export gesperrt: Privatdaten als normaler Text gefunden. Stelle in einen Daten-Chip umwandeln oder als „kein Privatdatum“ markieren.',
+  hitPriv: (l) => `Privatdatum als normaler Text (${l})`,
+  // CldSCS 20261116 - Exact private data in pasted text replaced without asking (D-046)
+  pasteReplaced: (n) => n === 1 ? '1 Privatdatum beim Einfügen durch einen Daten-Chip ersetzt.' : `${n} Privatdaten beim Einfügen durch Daten-Chips ersetzt.`,
+  hitSim: (v, l) => `ähnlich wie ${v} (${l})`,
+  hitDeleted: 'gleicht einem gelöschten Eintrag der Privatdaten',
+  hitPlate: 'Kontrollschild, das nicht in den Privatdaten erfasst ist',
+  noUndo: '„Zurück“ und „Vor“ sind im Prototyp nicht verfügbar.',
+  opened: (n) => `Rapport geöffnet: ${n}`,
+  invalidFile: 'Die Datei ist kein gültiger Rapport. Der aktuelle Rapport bleibt unverändert.',
+  newerFile: (v) => `Die Datei wurde mit der neueren Programmversion ${v} gespeichert. Angaben, die diese Version nicht kennt, gehen beim Speichern verloren.`,
+  saved: (n) => `Rapport gespeichert: ${n}`,
+  downloaded: (n) => `Rapport als Download gespeichert: ${n}`,
+  saveDenied: 'Schreiben in die Datei nicht erlaubt. Der Rapport wurde nicht gespeichert.',
+  saveFailed: (e) => `Speichern nicht möglich: ${e}`,
+  restoreOffer: (d) => `Ein automatisch gespeicherter Zwischenstand vom ${d} ist vorhanden.`,
+  restored: 'Zwischenstand wiederhergestellt.',
+  cleared: 'Rapport gelöscht. Allgemeine KI-Anweisung, Rapportarten und Feldbeschreibungen sind erhalten.',
+  noKiNotes: 'Keine Hinweise.',
+  // CldSCS 20261116 - Rapportart (D-044)
+  typeNameEmpty: 'Bitte einen Namen eingeben.',
+  typeNameDup: 'Eine Rapportart mit diesem Namen gibt es schon.',
+  typeDeleteAsk: (n) => `Rapportart „${n}“ mit ihrer KI-Anweisung löschen? Rapporte mit dieser Rapportart behalten den Namen, aber ohne Anweisung.`,
+  typeDeleted: (n) => `Rapportart „${n}“ gelöscht.`,
+  typeMissing: (n) => `${n} (nicht vorhanden)`,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Text helpers
+// ---------------------------------------------------------------------------------------------
+
+// Normalized form for comparisons: case and umlaut variants ignored (ue = ü), accents removed.
+function norm(s) {
+  return String(s).normalize('NFC').toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+function compact(s) { return norm(s).replace(/[^a-z0-9]/g, ''); }
+function normPhrase(s) { return norm(s).replace(/\s+/g, ' ').trim(); }
+
+function tokens(s) {
+  const out = [];
+  for (const m of String(s).matchAll(/[\p{L}\p{N}]+/gu)) out.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+  return out;
+}
+
+function levenshtein(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Allowed edit distance by word length (D-031): < 4 letters exact only, 4 - 7 -> 1, longer -> 2.
+function allowedDistance(len) { return len < 4 ? 0 : (len <= 7 ? 1 : 2); }
+
+function todayStamp() {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+function compareVersion(a, b) {
+  const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Content model: array of items; an item is a string, a formatted text run { s: text, f: format }
+// or a chip { e: entryId, p: 'name' | 'object', f?: format }. Format f: 'b' bold, 'i' italic,
+// 'u' underline, in this order (e.g. 'bu'); only the Rapport field uses formats (D-041).
+// Linear offsets: one per character, one per chip. Lines are separated by "\n".
+// ---------------------------------------------------------------------------------------------
+
+// CldSCS 20261116 - Formatted text runs and chips with format (D-041)
+function isChipItem(it) { return it !== null && typeof it === 'object' && typeof it.e === 'string'; }
+function textOf(it) { return typeof it === 'string' ? it : (it && typeof it.s === 'string' ? it.s : ''); }
+function fmtOf(it) { return typeof it === 'string' || !it ? '' : (it.f || ''); }
+function mkText(s, f) { return f ? { s, f } : s; }
+function mkChip(e, p, f) { return f ? { e, p, f } : { e, p }; }
+function fmtStr(set) { return ['b', 'i', 'u'].filter(x => set.has(x)).join(''); }
+function itemLength(it) { return isChipItem(it) ? 1 : textOf(it).length; }
+
+function normContent(items) {
+  const out = [];
+  for (const it of items) {
+    if (isChipItem(it)) { out.push(mkChip(it.e, it.p, it.f)); continue; }
+    const t = textOf(it), f = fmtOf(it);
+    if (!t) continue;
+    const last = out[out.length - 1];
+    if (last !== undefined && !isChipItem(last) && fmtOf(last) === f) out[out.length - 1] = mkText(textOf(last) + t, f);
+    else out.push(mkText(t, f));
+  }
+  return out;
+}
+function sameContent(a, b) { return JSON.stringify(normContent(a || [])) === JSON.stringify(normContent(b || [])); }
+function isEmptyContent(c) { return !c.some(it => isChipItem(it) || textOf(it).trim()); }
+
+function spliceContent(content, start, end, ins) {
+  const out = [];
+  let pos = 0, done = false;
+  const put = () => { if (!done) { out.push(...ins); done = true; } };
+  for (const it of content) {
+    const a = pos, b = pos + itemLength(it);
+    if (!isChipItem(it)) {
+      const t = textOf(it), f = fmtOf(it);
+      if (b <= start) out.push(it);
+      else if (a >= end) { put(); out.push(it); }
+      else {
+        if (start > a) out.push(mkText(t.slice(0, start - a), f));
+        put();
+        if (end < b) out.push(mkText(t.slice(end - a), f));
+      }
+    } else if (b <= start) out.push(it);
+    else if (a >= end) { put(); out.push(it); }
+    else put(); // chip inside the replaced range
+    pos = b;
+  }
+  put();
+  return normContent(out);
+}
+
+function chipsInContent(c) { return (c || []).filter(isChipItem); }
+function contentUsesEntry(c, id) { return chipsInContent(c).some(ch => ch.e === id); }
+
+// CldSCS 20261116 - Rapport = { content, blocks }: blocks has one block type per line of the
+// content (D-041). The linear offsets of the content stay the same as in the notes field.
+function splitLines(content) {
+  const lines = [{ items: [], start: 0 }];
+  let pos = 0;
+  for (const it of content) {
+    if (isChipItem(it)) { lines[lines.length - 1].items.push(it); pos += 1; continue; }
+    const f = fmtOf(it);
+    textOf(it).split('\n').forEach((part, k) => {
+      if (k > 0) { pos += 1; lines.push({ items: [], start: pos }); }
+      if (part) lines[lines.length - 1].items.push(mkText(part, f));
+      pos += part.length;
+    });
+  }
+  return lines;
+}
+function lineCount(content) { return content.reduce((n, it) => n + (isChipItem(it) ? 0 : (textOf(it).match(/\n/g) || []).length), 1); }
+// Block list with exactly one valid type per line
+function fixBlocks(content, blocks) {
+  const n = lineCount(content);
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(BLOCK_TYPES.includes(blocks[i]) ? blocks[i] : 'p');
+  return out;
+}
+function newRich(content, blocks) { const c = normContent(content || []); return { content: c, blocks: fixBlocks(c, blocks || []) }; }
+function sameRich(a, b) { return sameContent(a.content, b.content) && a.blocks.join() === b.blocks.join(); }
+function richIsEmpty(x) { return isEmptyContent(x.content); }
+
+// Replaces the range start..end of a Rapport by the Rapport fragment ins. Block types as in Word:
+// a pasted line ending in a line break brings its own type; a part without line break takes the
+// type of the line it is pasted into.
+function spliceRich(rich, start, end, ins) {
+  const lines = splitLines(rich.content);
+  const lineAt = (off) => { let i = 0; while (i + 1 < lines.length && lines[i + 1].start <= off) i++; return i; };
+  const lineEnd = (i) => lines[i].start + lines[i].items.reduce((n, it) => n + itemLength(it), 0);
+  const ls = lineAt(start), le = lineAt(end);
+  const n = ins.blocks.length;
+  const nb = rich.blocks.slice(0, ls);
+  if (n === 1) nb.push(rich.blocks[ls]);
+  else {
+    nb.push(start === lines[ls].start ? ins.blocks[0] : rich.blocks[ls]);
+    for (let k = 1; k < n - 1; k++) nb.push(ins.blocks[k]);
+    nb.push(end === lineEnd(le) ? ins.blocks[n - 1] : rich.blocks[le]);
+  }
+  nb.push(...rich.blocks.slice(le + 1));
+  return newRich(spliceContent(rich.content, start, end, ins.content), nb);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Private data entries (ProjectDocumentation 2.1)
+// ---------------------------------------------------------------------------------------------
+
+function newEntry(kind, n) { return { id: kind + n, kind, n, name: '', object: '', deleted: false }; }
+function nextNumber(entries, kind) {
+  // Numbers are never reused within a report, also not after deletion (D-020).
+  return entries.filter(e => e.kind === kind).reduce((m, e) => Math.max(m, e.n), 0) + 1;
+}
+function findEntry(r, id) { return r.entries.find(e => e.id === id); }
+function partLabel(e, p) { return p === 'name' ? `${ROLE[e.kind]} ${e.n}` : `Objekt ${e.kind}${e.n}`; }
+function placeholderOf(e, p) { return `[[${partLabel(e, p)}]]`; }
+function entryValue(e, p) { return (p === 'name' ? e.name : e.object).trim(); }
+function chipText(r, it) {
+  const e = findEntry(r, it.e);
+  if (!e) return '';
+  return entryValue(e, it.p) || partLabel(e, it.p);
+}
+function entryIsEmpty(e) { return !e.name.trim() && !e.object.trim(); }
+function activeEntries(r) { return r.entries.filter(e => !e.deleted); }
+
+// CldSCS 20261116 - One Rapport field instead of the chapters (D-041). original = Rapport before
+// the last KI import, for "Original wiederherstellen".
+function newRapport() { return { ...newRich([], []), original: null, warnings: [], copied: false }; }
+function newReport() {
+  return {
+    entries: KINDS.map(k => newEntry(k, 1)),
+    notes: [],
+    rapport: newRapport(),
+    noPrivate: [],
+    kiIn: '',
+    kiNotes: [],
+    kiLog: [],
+    // CldSCS 20261114 - Anonymized text per field (NOTIZEN, RAPPORT) as known to the KI:
+    // kiBase after the last import, kiSent at the last copy; null = not known (D-036)
+    kiBase: null,
+    kiSent: null,
+    // CldSCS 20261116 - Name of the chosen Rapportart; '' = none (D-044)
+    rapportType: '',
+  };
+}
+
+// CldSCS 20261116 - Rapportarten are identified by their name, case ignored (D-044): the report file
+// stores the name, so that it works with the settings of another browser profile.
+function typeKey(name) { return String(name || '').trim().toLowerCase(); }
+function findType(types, name) { const k = typeKey(name); return k ? types.find(t => typeKey(t.name) === k) || null : null; }
+// Error text for a new name of the Rapportart `own` (null = new type), or '' when the name is valid
+function typeNameError(types, name, own) {
+  if (!name.trim()) return MSG.typeNameEmpty;
+  const t = findType(types, name);
+  return t && t.name !== own ? MSG.typeNameDup : '';
+}
+function newTypeName(types) {
+  let name = TYPE_NEW_NAME;
+  for (let i = 2; findType(types, name); i++) name = `${TYPE_NEW_NAME} ${i}`;
+  return name;
+}
+function getContent(r, key) { return key === NOTES_KEY ? r.notes : r.rapport.content; }
+
+function reportHasContent(r) {
+  return r.entries.some(e => !e.deleted && !entryIsEmpty(e)) || !isEmptyContent(r.notes) ||
+    !richIsEmpty(r.rapport) || !!r.kiIn.trim();
+}
+
+function entryIsUsed(r, id) {
+  if (contentUsesEntry(r.notes, id) || contentUsesEntry(r.kiNotes, id)) return true;
+  return contentUsesEntry(r.rapport.content, id) || (!!r.rapport.original && contentUsesEntry(r.rapport.original.content, id));
+}
+
+function privateWarnings(r) {
+  const out = [];
+  const act = activeEntries(r);
+  const group = (getKey, getVal, part, msg) => {
+    const map = new Map();
+    for (const e of act) {
+      if (part === 'name' && e.kind === 'P') continue;
+      const v = getVal(e).trim();
+      if (!v) continue;
+      const k = getKey(v);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(e);
+    }
+    for (const list of map.values()) {
+      if (list.length > 1) out.push({ level: 'warn', text: msg(getVal(list[0]).trim(), list.map(e => partLabel(e, part)).join(', ')) });
+    }
+  };
+  group(normPhrase, e => e.name, 'name', MSG.dupName);
+  group(compact, e => e.object, 'object', MSG.dupObject);
+  return out;
+}
+
+// Target of "als Objekt P erfassen": first empty P line, else a new number.
+function pTarget(r) {
+  const empty = activeEntries(r).find(e => e.kind === 'P' && !e.object.trim());
+  return empty ? { id: empty.id, n: empty.n } : { id: null, n: nextNumber(r.entries, 'P') };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recognition (ProjectDocumentation 4.3, D-007, D-031)
+// ---------------------------------------------------------------------------------------------
+
+function buildTerms(r) {
+  const terms = [];
+  for (const e of r.entries) {
+    if (e.kind !== 'P' && e.name.trim()) {
+      terms.push({ e, part: 'name', words: tokens(e.name).map(t => ({ n: norm(t.text), len: t.text.length })) });
+    }
+    if (e.object.trim()) {
+      terms.push({ e, part: 'object', count: tokens(e.object).length, compact: compact(e.object) });
+    }
+  }
+  return terms;
+}
+
+// Hits in one plain text string. kind: 'priv' (private data as plain text), 'sim' (similar word),
+// 'plate' (Swiss plate pattern not in the private data).
+function findHits(text, terms, noPriv) {
+  const tk = tokens(text);
+  const used = new Array(tk.length).fill(false);
+  const hits = [];
+  const gapOk = (i, j) => { for (let x = i; x < j; x++) { if (!/^[ \t-]{1,3}$/.test(text.slice(tk[x].end, tk[x + 1].start))) return false; } return true; };
+  const free = (i, j) => { for (let x = i; x <= j; x++) if (used[x]) return false; return true; };
+  const ignored = (s, e) => noPriv.has(normPhrase(text.slice(s, e)));
+  const add = (i, j, kind, term) => {
+    const s = tk[i].start, e = tk[j].end;
+    if (ignored(s, e)) return false;
+    for (let x = i; x <= j; x++) used[x] = true;
+    hits.push({ start: s, end: e, kind, term, text: text.slice(s, e) });
+    return true;
+  };
+
+  // Objects: windows of 1 .. count + 1 tokens, compared on the compact form.
+  // First all exact matches, then similar ones with the window size of the object first.
+  const objTerms = terms.filter(t => t.part === 'object');
+  const sizesOf = (t) => [t.count, ...Array.from({ length: t.count - 1 }, (_, i) => t.count - 1 - i), t.count + 1];
+  for (const pass of ['exact', 'sim']) {
+    for (const t of objTerms) {
+      for (const size of sizesOf(t)) {
+        for (let i = 0; i + size <= tk.length; i++) {
+          const j = i + size - 1;
+          if (!free(i, j) || !gapOk(i, j)) continue;
+          const c = compact(tk.slice(i, j + 1).map(x => x.text).join(''));
+          if (pass === 'exact') { if (c === t.compact) add(i, j, 'priv', t); continue; }
+          const max = allowedDistance(t.compact.length);
+          if (max && /\d/.test(c) === /\d/.test(t.compact) && levenshtein(c, t.compact, max) <= max) add(i, j, 'sim', t);
+        }
+      }
+    }
+  }
+
+  // Full names with several words
+  const wordMatch = (w, tok) => {
+    const n = norm(tok.text);
+    if (n === w.n) return 0;
+    const max = allowedDistance(w.len);
+    if (!max || tok.text.length < 3) return -1;
+    return levenshtein(n, w.n, max) <= max ? 1 : -1;
+  };
+  for (const t of terms.filter(t => t.part === 'name' && t.words.length > 1)) {
+    const k = t.words.length;
+    for (let i = 0; i + k <= tk.length; i++) {
+      const j = i + k - 1;
+      if (!free(i, j) || !gapOk(i, j)) continue;
+      let exact = true, ok = true;
+      for (let x = 0; x < k; x++) {
+        const r = wordMatch(t.words[x], tk[i + x]);
+        if (r < 0) { ok = false; break; }
+        if (r > 0) exact = false;
+      }
+      if (ok) add(i, j, exact ? 'priv' : 'sim', t);
+    }
+  }
+
+  // Single words against each name word of 4 or more letters
+  const nameTerms = terms.filter(t => t.part === 'name');
+  for (let i = 0; i < tk.length; i++) {
+    if (used[i] || tk[i].text.length < 3) continue;
+    let best = null;
+    for (const t of nameTerms) {
+      for (const w of t.words) {
+        if (w.len < 4) continue;
+        const r = wordMatch(w, tk[i]);
+        if (r === 0) { best = { kind: 'priv', t }; break; }
+        if (r === 1 && !best) best = { kind: 'sim', t };
+      }
+      if (best && best.kind === 'priv') break;
+    }
+    if (best) add(i, i, best.kind, best.t);
+  }
+
+  // Swiss plates that are not in the private data
+  for (const m of text.matchAll(PLATE_RE)) {
+    const s = m.index, e = s + m[0].length;
+    if (hits.some(h => h.start < e && s < h.end)) continue;
+    if (noPriv.has(normPhrase(m[0]))) continue;
+    hits.push({ start: s, end: e, kind: 'plate', term: null, text: m[0] });
+  }
+  return hits.sort((a, b) => a.start - b.start);
+}
+
+// Hits of one field with linear offsets.
+// CldSCS 20261116 - Neighbouring text runs are searched as one text, so that a name with a
+// format change inside (e.g. half bold) is still found (D-041).
+function fieldHits(content, terms, noPriv) {
+  const out = [];
+  let pos = 0, seg = '', segStart = 0;
+  const flush = () => {
+    if (seg) for (const h of findHits(seg, terms, noPriv)) out.push({ ...h, start: h.start + segStart, end: h.end + segStart });
+    seg = '';
+  };
+  for (const it of content) {
+    if (isChipItem(it)) { flush(); pos += 1; continue; }
+    if (!seg) segStart = pos;
+    seg += textOf(it);
+    pos += textOf(it).length;
+  }
+  flush();
+  return out;
+}
+
+function computeAllHits(r) {
+  const terms = buildTerms(r);
+  const noPriv = new Set(r.noPrivate);
+  const res = {};
+  for (const key of FIELD_KEYS) res[key] = fieldHits(getContent(r, key), terms, noPriv);
+  return res;
+}
+function blockingHits(all) {
+  const out = [];
+  for (const key of FIELD_KEYS) for (const h of all[key]) if (h.kind !== 'plate') out.push({ key, hit: h });
+  return out;
+}
+
+// Suggestions: entries whose name or object starts with the typed text (from 3 characters)
+function suggestionsFor(r, typed) {
+  const c = norm(typed);
+  if (typed.length < SUGGEST_MIN) return [];
+  const out = [];
+  for (const e of activeEntries(r)) {
+    if (e.kind !== 'P' && e.name.trim() && (' ' + normPhrase(e.name)).includes(' ' + c)) out.push({ e, p: 'name' });
+    if (e.object.trim()) {
+      const o = normPhrase(e.object);
+      if ((' ' + o).includes(' ' + c) || compact(e.object).startsWith(compact(typed))) out.push({ e, p: 'object' });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Export to the KI (ProjectDocumentation 2.4, 4.5)
+// ---------------------------------------------------------------------------------------------
+
+function placeholderText(r, it) {
+  const e = findEntry(r, it.e);
+  return e ? placeholderOf(e, it.p) : '';
+}
+function anonymize(r, content) {
+  return content.map(it => isChipItem(it) ? placeholderText(r, it) : textOf(it)).join('').replace(/\s+$/, '');
+}
+function plainText(r, content) {
+  return content.map(it => isChipItem(it) ? chipText(r, it) : textOf(it)).join('').replace(/\s+$/, '');
+}
+
+// CldSCS 20261116 - Rapport as text with formatting markup for the KI (D-043):
+// # / ## / ### heading, "- " bulleted list, "1. " numbered list, **bold**, *italic*, <u>underline</u>.
+// A character that would be read as markup is escaped with \. Empty lines are not sent.
+function escapeInline(s) {
+  return s.replace(/[\\*]/g, '\\$&').replace(/<(\/?(?:u|ins|b|strong|i|em)>)/gi, '\\<$1');
+}
+function escapeLineStart(s) {
+  if (/^[#\-+•=]/.test(s)) return '\\' + s; // "*" is already escaped by escapeInline()
+  return s.replace(/^(\d{1,3})([.)])/, '$1\\$2');
+}
+function inlineMarkup(r, items) {
+  const groups = [];
+  for (const it of items) {
+    const f = fmtOf(it);
+    const txt = isChipItem(it) ? placeholderText(r, it) : escapeInline(textOf(it));
+    const last = groups[groups.length - 1];
+    if (last && last.f === f) last.t += txt; else groups.push({ f, t: txt });
+  }
+  return groups.map(g => {
+    const m = g.t.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!g.f || !m[2]) return g.t;
+    let x = m[2];
+    if (g.f.includes('b') && g.f.includes('i')) x = `***${x}***`;
+    else if (g.f.includes('b')) x = `**${x}**`;
+    else if (g.f.includes('i')) x = `*${x}*`;
+    if (g.f.includes('u')) x = `<u>${x}</u>`;
+    return m[1] + x + m[3];
+  }).join('');
+}
+function richToMarkup(r, rich) {
+  const out = [];
+  let olN = 0;
+  splitLines(rich.content).forEach((ln, i) => {
+    const t = rich.blocks[i] || 'p';
+    const body = inlineMarkup(r, ln.items).replace(/\s+$/, '');
+    if (!body.trim()) return;
+    olN = t === 'ol' ? olN + 1 : 0;
+    const pre = { h1: '# ', h2: '## ', h3: '### ', ul: '- ', ol: `${olN}. `, p: '' }[t];
+    out.push(pre + (t === 'p' ? escapeLineStart(body.replace(/^\s+/, '')) : body.replace(/^\s+/, '')));
+  });
+  return out.join('\n');
+}
+
+// CldSCS 20261116 - Number of every heading line ("1", "1.2", "1.0.1"), '' for other lines; same
+// counting as the CSS counters of the editor (D-045)
+function headingNumbers(rich) {
+  const n = [0, 0, 0];
+  return splitLines(rich.content).map((ln, i) => {
+    const lv = { h1: 0, h2: 1, h3: 2 }[rich.blocks[i] || 'p'];
+    if (lv === undefined) return '';
+    n[lv]++;
+    for (let j = lv + 1; j < 3; j++) n[j] = 0;
+    return n.slice(0, lv + 1).join('.');
+  });
+}
+
+// CldSCS 20261116 - Rapport for Word: HTML with the allowed formats only, and plain text (D-041).
+// Paragraphs get the class MsoNormal, the class of the Word style "Normal" in the HTML of Word.
+// CldSCS 20261116 - hn: heading numbers per line, written before the heading text (D-045)
+function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ {2}/g, ' &nbsp;'); }
+function richToHtml(r, rich, hn = headingNumbers(rich)) {
+  const out = [];
+  let list = null;
+  splitLines(rich.content).forEach((ln, i) => {
+    const t = rich.blocks[i] || 'p';
+    let inner = ln.items.map(it => {
+      const f = fmtOf(it);
+      let h = escHtml(isChipItem(it) ? chipText(r, it) : textOf(it));
+      if (f.includes('u')) h = `<u>${h}</u>`;
+      if (f.includes('i')) h = `<i>${h}</i>`;
+      if (f.includes('b')) h = `<b>${h}</b>`;
+      return h;
+    }).join('');
+    if (!inner) inner = '&nbsp;';
+    const lt = t === 'ul' || t === 'ol' ? t : null;
+    if (list !== lt) { if (list) out.push(`</${list}>`); if (lt) out.push(`<${lt}>`); list = lt; }
+    if (lt) out.push(`<li>${inner}</li>`);
+    else if (t === 'p') out.push(`<p class="MsoNormal">${inner}</p>`);
+    else out.push(`<${t}>${escHtml(hn[i] + ' ')}${inner}</${t}>`);
+  });
+  if (list) out.push(`</${list}>`);
+  return out.join('');
+}
+function richToPlain(r, rich, hn = headingNumbers(rich)) {
+  let olN = 0;
+  return splitLines(rich.content).map((ln, i) => {
+    const t = rich.blocks[i] || 'p';
+    olN = t === 'ol' ? olN + 1 : 0;
+    return (t === 'ul' ? '- ' : t === 'ol' ? `${olN}. ` : hn[i] ? `${hn[i]} ` : '') + ln.items.map(it => isChipItem(it) ? chipText(r, it) : textOf(it)).join('');
+  }).join('\n').replace(/\s+$/, '');
+}
+
+// Anonymized text of one field as sent to the KI
+function fieldExportText(r, key) { return key === RAPPORT_KEY ? richToMarkup(r, r.rapport) : anonymize(r, r.notes); }
+
+// CldSCS 20261114 - keys: optional set of field keys to export; default all fields (D-036)
+// CldSCS 20261116 - Blocks NOTIZEN and RAPPORT (D-043)
+function reportExportText(r, keys) {
+  const blocks = [];
+  for (const key of FIELD_KEYS) {
+    if (keys && !keys.has(key)) continue;
+    const marker = `=== [${key}] ===`;
+    const t = fieldExportText(r, key);
+    blocks.push(t ? `${marker}\n${t}` : marker);
+  }
+  return blocks.join('\n');
+}
+
+// CldSCS 20261114 - Fields known to the KI and changed fields for the short export (D-036)
+// Anonymized text of every field, as sent to the KI.
+function kiSnapshot(r) {
+  return Object.fromEntries(FIELD_KEYS.map(k => [k, fieldExportText(r, k)]));
+}
+// Field keys whose anonymized text differs from what the KI knows since the last import.
+// Without an import yet, all fields count as changed.
+function changedKiKeys(r) {
+  const snap = kiSnapshot(r);
+  return FIELD_KEYS.filter(k => !r.kiBase || r.kiBase[k] !== snap[k]);
+}
+
+function fullExportText(s) {
+  const parts = [EXPORT_INTRO, '', EXPORT_RULES];
+  const instr = (s.settings.instruction || '').trim();
+  if (instr) parts.push('', 'ALLGEMEINE ANWEISUNG', instr);
+  // CldSCS 20261116 - Rapportart and its KI instruction after the general KI instruction (D-044)
+  const typeName = s.report.rapportType;
+  if (typeName) {
+    const t = findType(s.settings.types, typeName);
+    parts.push('', `RAPPORTART: ${typeName}`);
+    if (t && t.instruction.trim()) parts.push(t.instruction.trim());
+  }
+  const desc = [];
+  const d = s.settings.descriptions;
+  const one = (txt) => txt.trim().replace(/\s*\n\s*/g, ' ');
+  for (const k of FIELD_KEYS) if (d[k] && d[k].trim()) desc.push(`[${k}]: ${one(d[k])}`);
+  if (desc.length) parts.push('', 'FELDBESCHREIBUNGEN', ...desc);
+  parts.push('', 'RAPPORT', reportExportText(s.report));
+  return parts.join('\n');
+}
+// CldSCS 20261114 - Only the changed fields (D-036); keys from changedKiKeys()
+function shortExportText(s, keys) { return `${SHORT_EXPORT_LINE}\n\n${reportExportText(s.report, new Set(keys))}`; }
+
+// ---------------------------------------------------------------------------------------------
+// Import of the KI answer (ProjectDocumentation 4.6)
+// ---------------------------------------------------------------------------------------------
+
+const MARKER_RE = /^[\s#*>]*=+\s*\[([^\]]+)\]\s*(.*?)\s*=+[\s*]*$/;
+const PH_RE = /\[\[?[ \t]*(beschuldigte[rn]?|geschädigte[rn]?|geschaedigte[rn]?|auskunftsperson(?:en)?|objekt)[ \t]*([bgap])?[ \t]*(\d+)[ \t]*\]?\]/giu;
+const LEFTOVER_PH_RE = /\[\[[^\[\]\n]{1,60}\]\]/g;
+// CldSCS 20261116 - Block names of the KI exchange (D-043)
+const KI_BLOCKS = [NOTES_KEY, RAPPORT_KEY, 'HINWEISE'];
+
+// CldSCS 20261114 - Markers without brackets, e.g. "=== Rapport ===", are recognised by the block
+// name (D-033). CldSCS 20261116 - Block names NOTIZEN, RAPPORT, HINWEISE only (D-043).
+const MARKER_LOOSE_RE = /^[\s#*>]*={2,}\s*([^=\[\]]+?)\s*={2,}[\s*]*$/;
+function resolveLooseMarker(text) {
+  const up = text.trim().toUpperCase();
+  return KI_BLOCKS.includes(up) ? up : null;
+}
+
+// Converts placeholders of a text into chips. Unknown placeholders are collected.
+// CldSCS 20261116 - f: format of the text, given to the text parts and the chips (D-041)
+function parsePlaceholders(text, r, f) {
+  const items = [], corrections = [], unknown = [];
+  let last = 0;
+  const pushText = (t) => {
+    for (const m of t.matchAll(LEFTOVER_PH_RE)) unknown.push(m[0]);
+    items.push(mkText(t, f));
+  };
+  for (const m of text.matchAll(PH_RE)) {
+    const word = m[1].toLowerCase(), letter = m[2] ? m[2].toUpperCase() : '', n = Number(m[3]);
+    let kind = null, part = null;
+    if (word === 'objekt') { if (letter) { kind = letter; part = 'object'; } }
+    else if (!letter) { kind = word.startsWith('besch') ? 'B' : (word.startsWith('ausk') ? 'A' : 'G'); part = 'name'; }
+    const e = kind ? findEntry(r, kind + n) : null;
+    pushText(text.slice(last, m.index));
+    last = m.index + m[0].length;
+    if (!e || e.deleted) { unknown.push(m[0]); items.push(mkText(m[0], f)); continue; }
+    const canonical = placeholderOf(e, part);
+    if (m[0] !== canonical) corrections.push({ from: m[0], to: canonical });
+    items.push(mkChip(e.id, part, f));
+  }
+  pushText(text.slice(last));
+  return { items: normContent(items), corrections, unknown };
+}
+
+function trimBlankLines(lines) {
+  let a = 0, b = lines.length;
+  while (a < b && !lines[a].trim()) a++;
+  while (b > a && !lines[b - 1].trim()) b--;
+  return lines.slice(a, b).map(l => l.replace(/\s+$/, ''));
+}
+
+// CldSCS 20261116 - Formatting markup of the KI answer back to block types and formats (D-043)
+function markupLineType(raw) {
+  const line = raw.replace(/\s+$/, '');
+  let m;
+  if ((m = line.match(/^\s*(#{1,6})\s+(.*?)(?:\s+#+)?$/))) return { t: m[1].length === 1 ? 'h1' : (m[1].length === 2 ? 'h2' : 'h3'), text: m[2] };
+  if ((m = line.match(/^\s*[-*+•]\s+(.*)$/))) return { t: 'ul', text: m[1] };
+  if ((m = line.match(/^\s*\d{1,3}[.)]\s+(.*)$/))) return { t: 'ol', text: m[1] };
+  return { t: 'p', text: line.replace(/^\s+/, '') };
+}
+// Text runs { s, f } of one line. ** bold, * italic, *** both, <u> underline (also <b>, <strong>,
+// <i>, <em>, <ins>). A single * between two letters stays text (e.g. "Lenker*innen").
+// \ before one of \ * < # = - + . ) • _ gives the character itself. Open formats end with the line.
+function parseInline(text) {
+  const runs = [];
+  let b = false, i = false, u = false, buf = '';
+  const flush = () => { if (buf) runs.push({ s: buf, f: (b ? 'b' : '') + (i ? 'i' : '') + (u ? 'u' : '') }); buf = ''; };
+  const word = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
+  for (let k = 0; k < text.length;) {
+    const ch = text[k];
+    if (ch === '\\' && k + 1 < text.length && '\\*<#=-+.)•_'.includes(text[k + 1])) { buf += text[k + 1]; k += 2; continue; }
+    const tag = ch === '<' ? text.slice(k).match(/^<(\/?)(u|ins|b|strong|i|em)>/i) : null;
+    if (tag) {
+      flush();
+      const on = !tag[1], n = tag[2].toLowerCase();
+      if (n === 'u' || n === 'ins') u = on; else if (n === 'b' || n === 'strong') b = on; else i = on;
+      k += tag[0].length;
+      continue;
+    }
+    if (ch === '*') {
+      let n = 1;
+      while (text[k + n] === '*') n++;
+      if (n === 1 && word(text[k - 1]) && word(text[k + 1])) { buf += ch; k += 1; continue; }
+      flush();
+      if (n >= 3) { if (b || i) { b = false; i = false; } else { b = true; i = true; } }
+      else if (n === 2) b = !b;
+      else i = !i;
+      k += n;
+      continue;
+    }
+    buf += ch;
+    k += 1;
+  }
+  flush();
+  return runs;
+}
+// Rapport from the lines of the RAPPORT block. Empty lines and code fences (```) are skipped.
+function parseMarkup(lines, r) {
+  const content = [], blocks = [], corrections = [], unknown = [];
+  for (const raw of lines) {
+    if (!raw.trim() || /^\s*```/.test(raw)) continue;
+    const { t, text } = markupLineType(raw);
+    if (blocks.length) content.push('\n');
+    blocks.push(t);
+    for (const run of parseInline(text)) {
+      const p = parsePlaceholders(run.s, r, run.f);
+      content.push(...p.items);
+      corrections.push(...p.corrections);
+      unknown.push(...p.unknown);
+    }
+  }
+  return { rich: newRich(content, blocks), corrections, unknown };
+}
+
+// Pure: computes the result of an import; dispatch({ type: 'importKi', ...result }) applies it.
+// CldSCS 20261116 - One RAPPORT block, always complete; it replaces the Rapport field (D-043)
+function computeImport(r, text) {
+  const log = [];
+  const fail = (msg) => ({ log: [{ level: 'error', text: msg }], rapport: null, warnings: [], kiNotes: null, parsed: false });
+  if (!text.trim()) return fail(MSG.importEmpty);
+  const blocks = [], pre = [];
+  let cur = null;
+  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const m = line.match(MARKER_RE);
+    const lm = m ? null : line.match(MARKER_LOOSE_RE);
+    const looseKey = lm ? resolveLooseMarker(lm[1]) : null;
+    if (m || looseKey) {
+      cur = { key: m ? m[1].trim().toUpperCase() : looseKey, lines: [], loose: looseKey ? line.trim() : null };
+      blocks.push(cur);
+    }
+    else if (cur) cur.lines.push(line);
+    else pre.push(line);
+  }
+  if (!blocks.length) return fail(MSG.noMarker);
+  if (pre.join('').replace(/```/g, '').trim()) log.push({ level: 'warn', text: MSG.textBeforeMarker });
+
+  const seen = new Set();
+  let kiNotes = [], rapport = null, warnings = [], failed = false;
+  for (const b of blocks) {
+    if (b.key === NOTES_KEY) continue; // notes block of the answer is ignored (D-028)
+    if (b.key === 'HINWEISE') {
+      kiNotes = parsePlaceholders(trimBlankLines(b.lines).filter(l => !/^\s*```/.test(l)).join('\n'), r).items;
+      continue;
+    }
+    if (b.key !== RAPPORT_KEY) { log.push({ level: 'warn', text: MSG.extraBlock(b.key) }); continue; }
+    if (seen.has(b.key)) { log.push({ level: 'warn', text: MSG.duplicateBlock(b.key) }); continue; }
+    seen.add(b.key);
+    const p = parseMarkup(b.lines, r);
+    const w = p.corrections.map(c => ({ level: 'info', text: MSG.correctedPh(c.from, c.to) }));
+    if (b.loose) w.unshift({ level: 'info', text: MSG.markerLoose(b.loose, b.key) }); // D-033
+    if (p.unknown.length) {
+      w.unshift({ level: 'error', text: MSG.unknownPh([...new Set(p.unknown)].join(', ')) });
+      failed = true;
+    } else {
+      const key = (ch) => ch.e + ':' + ch.p;
+      const newKeys = new Set(chipsInContent(p.rich.content).map(key));
+      const missing = new Map();
+      for (const ch of chipsInContent(r.rapport.content)) {
+        const e = findEntry(r, ch.e);
+        if (e && !newKeys.has(key(ch))) missing.set(key(ch), placeholderOf(e, ch.p));
+      }
+      for (const ph of missing.values()) w.push({ level: 'warn', text: MSG.missingPh(ph) });
+      rapport = p.rich;
+    }
+    warnings = w;
+  }
+  if (!seen.has(RAPPORT_KEY)) log.push({ level: 'warn', text: MSG.noRapport });
+  log.unshift({ level: 'ok', text: MSG.importDone(!!rapport && !sameRich(rapport, r.rapport)) });
+  if (failed) log.push({ level: 'error', text: MSG.importError });
+  if (warnings.some(x => x.level === 'warn')) log.push({ level: 'warn', text: MSG.importWarnings });
+  // CldSCS 20261114 - parsed: markers were found, the KI answer field is cleared on import (D-035)
+  return { log, rapport, warnings, kiNotes, parsed: true, failed };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Report file (ProjectDocumentation 4.9)
+// ---------------------------------------------------------------------------------------------
+
+function serializeReport(r) {
+  return {
+    entries: r.entries.map(e => ({ ...e })),
+    notes: r.notes,
+    // CldSCS 20261116 - One Rapport with block types instead of the chapters (D-041)
+    rapport: { content: r.rapport.content, blocks: r.rapport.blocks, original: r.rapport.original },
+    noPrivate: r.noPrivate,
+    kiIn: r.kiIn,
+    kiNotes: r.kiNotes,
+    kiBase: r.kiBase, // CldSCS 20261114 - D-036
+    kiSent: r.kiSent,
+    rapportType: r.rapportType, // CldSCS 20261116 - D-044
+  };
+}
+function fileObject(r) {
+  return { app: FILE_APP, type: FILE_TYPE, version: APP_VERSION, saved: new Date().toISOString(), report: serializeReport(r) };
+}
+
+// CldSCS 20261116 - Chapters of a file of V 01.00.08 or older as one Rapport (D-041): every chapter
+// with text gets its heading and the headings above it ("1" -> heading 1, "1.2" -> heading 2,
+// "1.2.1" -> heading 3), its text follows as paragraphs. Empty chapters are left out.
+function migrateChapters(chapters, content) {
+  const items = [], blocks = [], done = new Set();
+  const line = (t, its) => { if (blocks.length) items.push('\n'); blocks.push(t); items.push(...its); };
+  const heading = (c) => {
+    if (done.has(c.no)) return;
+    done.add(c.no);
+    // CldSCS 20261116 - Title only; the number is set automatically (D-045)
+    line(['h1', 'h2', 'h3'][Math.min(c.no.split('.').length, 3) - 1], [c.title]);
+  };
+  for (const c of OUTLINE) {
+    if (c.heading) continue;
+    const x = chapters[c.no];
+    const cc = x ? content(x.content) : [];
+    if (isEmptyContent(cc)) continue;
+    for (const h of OUTLINE) if (c.no.startsWith(h.no + '.')) heading(h);
+    heading(c);
+    for (const ln of splitLines(cc)) line('p', ln.items);
+  }
+  return newRich(items, blocks);
+}
+
+// Returns { report, version } or throws an Error for an invalid file.
+function parseReportFile(obj) {
+  const bad = () => { throw new Error('invalid'); };
+  if (!obj || obj.app !== FILE_APP || obj.type !== FILE_TYPE || !obj.report || typeof obj.report !== 'object') bad();
+  const src = obj.report;
+  if (!Array.isArray(src.entries)) bad();
+  const entries = [];
+  for (const e of src.entries) {
+    if (!e || !KINDS.includes(e.kind) || !Number.isInteger(e.n) || e.n < 1) bad();
+    if (entries.some(x => x.kind === e.kind && x.n === e.n)) bad();
+    entries.push({ id: e.kind + e.n, kind: e.kind, n: e.n, name: e.kind === 'P' ? '' : String(e.name || ''),
+      object: String(e.object || ''), deleted: !!e.deleted });
+  }
+  const ids = new Set(entries.map(e => e.id));
+  // CldSCS 20261116 - Formatted text runs and chips with format accepted (D-041)
+  const fmt = (f) => {
+    if (f === undefined || f === '') return '';
+    if (typeof f !== 'string' || !/^b?i?u?$/.test(f)) bad();
+    return f;
+  };
+  const content = (c) => {
+    if (c === undefined || c === null) return [];
+    if (!Array.isArray(c)) bad();
+    return normContent(c.map(it => {
+      if (typeof it === 'string') return it;
+      if (it && typeof it.s === 'string' && it.e === undefined) return mkText(it.s, fmt(it.f));
+      if (!it || !ids.has(it.e) || (it.p !== 'name' && it.p !== 'object')) bad();
+      return mkChip(it.e, it.p, fmt(it.f));
+    }));
+  };
+  const rich = (x) => {
+    if (!x || typeof x !== 'object') bad();
+    const c = content(x.content);
+    return newRich(c, Array.isArray(x.blocks) ? x.blocks : []);
+  };
+  const r = newReport();
+  r.entries = entries;
+  for (const k of KINDS) {
+    if (!entries.some(e => e.kind === k && !e.deleted)) entries.push(newEntry(k, nextNumber(entries, k)));
+  }
+  r.notes = content(src.notes);
+  if (src.rapport) {
+    r.rapport = { ...newRapport(), ...rich(src.rapport), original: src.rapport.original ? rich(src.rapport.original) : null };
+  } else if (src.chapters && typeof src.chapters === 'object') {
+    // CldSCS 20261116 - File of V 01.00.08 or older: chapters become headings and text (D-041)
+    r.rapport = { ...newRapport(), ...migrateChapters(src.chapters, content) };
+  }
+  r.noPrivate = Array.isArray(src.noPrivate) ? src.noPrivate.filter(x => typeof x === 'string') : [];
+  r.kiIn = typeof src.kiIn === 'string' ? src.kiIn : '';
+  r.kiNotes = content(src.kiNotes);
+  // CldSCS 20261114 - Field texts known to the KI; missing or invalid = not known (D-036)
+  const kiMap = (m) => {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+    return Object.fromEntries(FIELD_KEYS.filter(k => typeof m[k] === 'string').map(k => [k, m[k]]));
+  };
+  r.kiBase = kiMap(src.kiBase);
+  r.kiSent = kiMap(src.kiSent);
+  // CldSCS 20261116 - Name of the Rapportart; missing in files of V 01.00.09 and older (D-044)
+  r.rapportType = typeof src.rapportType === 'string' ? src.rapportType.trim() : '';
+  return { report: r, version: String(obj.version || '') };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Central state and the one function that changes it
+// ---------------------------------------------------------------------------------------------
+
+function withReport(s, report) { return { ...s, report }; }
+// CldSCS 20261116 - A chip that replaces text takes the format of the replaced text (D-041)
+function withFormatAt(content, off, items) {
+  let pos = 0, f = '';
+  for (const it of content) {
+    const n = itemLength(it);
+    if (off < pos + n) { f = fmtOf(it); break; }
+    pos += n;
+  }
+  return items.map(it => isChipItem(it) ? mkChip(it.e, it.p, f) : it);
+}
+function setContent(s, key, content) {
+  const r = s.report;
+  content = normContent(content);
+  if (sameContent(content, getContent(r, key))) return s;
+  if (key === NOTES_KEY) return withReport(s, { ...r, notes: content });
+  // CldSCS 20261116 - Rapport: the block types stay with their lines (D-041)
+  return withReport(s, { ...r, rapport: { ...r.rapport, content, blocks: fixBlocks(content, r.rapport.blocks), copied: false } });
+}
+// CldSCS 20261116 - Text and block types of the Rapport field (D-041)
+function setRich(s, rich) {
+  const r = s.report;
+  const x = newRich(rich.content, rich.blocks);
+  if (sameRich(x, r.rapport)) return s;
+  return withReport(s, { ...r, rapport: { ...r.rapport, ...x, copied: false } });
+}
+
+// Pure reducer: returns a new state object, the old one is not changed (snapshot for ToDo #14).
+function reduce(s, a) {
+  const r = s.report;
+  switch (a.type) {
+    case 'entryAdd': {
+      const n = nextNumber(r.entries, a.kind);
+      return withReport(s, { ...r, entries: [...r.entries, newEntry(a.kind, n)] });
+    }
+    case 'entryUpdate': {
+      const e = findEntry(r, a.id);
+      if (!e || e[a.field] === a.value) return s;
+      const entries = r.entries.map(x => x.id === a.id ? { ...x, [a.field]: a.value } : x);
+      // The Rapport shows this entry and changes its text: remove the "kopiert" mark
+      const rp = r.rapport;
+      const rapport = rp.copied && contentUsesEntry(rp.content, a.id) ? { ...rp, copied: false } : rp;
+      return withReport(s, { ...r, entries, rapport });
+    }
+    case 'entryDelete': {
+      const e = findEntry(r, a.id);
+      if (!e) return s;
+      // CldSCS 20261116 - A converted chip keeps its format (D-041)
+      const toText = (c) => c ? normContent(c.map(it => isChipItem(it) && it.e === a.id ? mkText(entryValue(e, it.p), it.f) : it)) : c;
+      let entries = r.entries.map(x => x.id === a.id ? { ...x, deleted: true } : x);
+      if (!entries.some(x => x.kind === e.kind && !x.deleted)) entries = [...entries, newEntry(e.kind, nextNumber(entries, e.kind))];
+      const rp = r.rapport;
+      const rapport = { ...rp, content: toText(rp.content),
+        original: rp.original ? { ...rp.original, content: toText(rp.original.content) } : null };
+      return withReport(s, { ...r, entries, rapport, notes: toText(r.notes), kiNotes: toText(r.kiNotes) });
+    }
+    case 'setText':
+      return setContent(s, a.key, a.content);
+    case 'setRich':
+      return setRich(s, a);
+    case 'replaceRange':
+      return setContent(s, a.key, spliceContent(getContent(r, a.key), a.start, a.end, withFormatAt(getContent(r, a.key), a.start, a.items)));
+    case 'captureObject': {
+      let entries = r.entries, id = a.target;
+      if (id === 'P') {
+        const t = pTarget(r);
+        if (t.id) { id = t.id; entries = entries.map(x => x.id === id ? { ...x, object: a.text } : x); }
+        else { const ne = { ...newEntry('P', t.n), object: a.text }; id = ne.id; entries = [...entries, ne]; }
+      } else entries = entries.map(x => x.id === id ? { ...x, object: a.text } : x);
+      const s2 = withReport(s, { ...r, entries });
+      return setContent(s2, a.key, spliceContent(getContent(r, a.key), a.start, a.end, withFormatAt(getContent(r, a.key), a.start, [{ e: id, p: 'object' }])));
+    }
+    case 'addNoPrivate': {
+      const v = normPhrase(a.text);
+      if (!v || r.noPrivate.includes(v)) return s;
+      return withReport(s, { ...r, noPrivate: [...r.noPrivate, v] });
+    }
+    case 'setKiIn':
+      return r.kiIn === a.value ? s : withReport(s, { ...r, kiIn: a.value });
+    case 'importKi': {
+      // CldSCS 20261116 - The complete Rapport of the answer replaces the Rapport field (D-043)
+      const rp = r.rapport;
+      let rapport = { ...rp, warnings: a.warnings || [] };
+      if (a.rapport && !sameRich(a.rapport, rp)) {
+        rapport = { ...rapport, content: a.rapport.content, blocks: a.rapport.blocks,
+          original: { content: rp.content, blocks: rp.blocks }, copied: false };
+      }
+      // CldSCS 20261114 - Clear the KI answer field after a parsed import, ready for the next answer (D-035)
+      const nr = { ...r, rapport, kiIn: a.parsed ? '' : r.kiIn, kiLog: a.log, kiNotes: a.kiNotes === null ? r.kiNotes : a.kiNotes };
+      if (a.parsed) {
+        // CldSCS 20261114 - The KI knows what was sent last plus its own answer. A Rapport not taken
+        // over because of an error is sent again with the next short export (D-036).
+        const base = { ...(r.kiSent || r.kiBase || kiSnapshot(r)) };
+        if (a.rapport) base[RAPPORT_KEY] = fieldExportText(nr, RAPPORT_KEY);
+        if (a.failed) delete base[RAPPORT_KEY];
+        nr.kiBase = base;
+        nr.kiSent = null;
+      }
+      return withReport(s, nr);
+    }
+    // CldSCS 20261114 - Copy to the KI: remember the sent fields (D-036)
+    case 'kiSent':
+      return withReport(s, { ...r, kiSent: { ...(a.full ? {} : (r.kiSent || r.kiBase || {})), ...a.fields } });
+    case 'restoreOriginal': {
+      const rp = r.rapport;
+      if (!rp.original) return s;
+      return withReport(s, { ...r, rapport: { ...rp, content: rp.original.content, blocks: rp.original.blocks, original: null, warnings: [], copied: false } });
+    }
+    case 'markCopied':
+      return r.rapport.copied ? s : withReport(s, { ...r, rapport: { ...r.rapport, copied: true } });
+    case 'setInstruction':
+      return s.settings.instruction === a.value ? s : { ...s, settings: { ...s.settings, instruction: a.value } };
+    case 'setDescription':
+      return (s.settings.descriptions[a.key] || '') === a.value ? s
+        : { ...s, settings: { ...s.settings, descriptions: { ...s.settings.descriptions, [a.key]: a.value } } };
+    // CldSCS 20261116 - Rapportart of the report and the list of Rapportarten in the settings (D-044).
+    // Names are checked with typeNameError() before typeAdd / typeRename.
+    case 'setRapportType':
+      return r.rapportType === a.name ? s : withReport(s, { ...r, rapportType: a.name });
+    case 'typeAdd': {
+      const name = newTypeName(s.settings.types);
+      return { ...s, settings: { ...s.settings, types: [...s.settings.types, { name, instruction: '' }] },
+        report: { ...r, rapportType: name } };
+    }
+    case 'typeRename': {
+      const t = findType(s.settings.types, a.from);
+      if (!t || t.name === a.to) return s;
+      const types = s.settings.types.map(x => x === t ? { ...x, name: a.to } : x);
+      const report = typeKey(r.rapportType) === typeKey(t.name) ? { ...r, rapportType: a.to } : r;
+      return { ...s, settings: { ...s.settings, types }, report };
+    }
+    case 'typeInstruction': {
+      const t = findType(s.settings.types, a.name);
+      if (!t || t.instruction === a.value) return s;
+      return { ...s, settings: { ...s.settings, types: s.settings.types.map(x => x === t ? { ...x, instruction: a.value } : x) } };
+    }
+    case 'typeDelete': {
+      const t = findType(s.settings.types, a.name);
+      if (!t) return s;
+      const report = typeKey(r.rapportType) === typeKey(t.name) ? { ...r, rapportType: '' } : r;
+      return { ...s, settings: { ...s.settings, types: s.settings.types.filter(x => x !== t) }, report };
+    }
+    case 'loadReport':
+      return withReport(s, a.report);
+    case 'clearReport':
+      return withReport(s, newReport());
+    default:
+      throw new Error('Unknown action ' + a.type);
+  }
+}
+
+let state = null;
+let hits = null;            // derived from state after every change
+let restorePending = null;  // auto save offered at start, not yet decided
+
+// The only function that changes the state (ProjectStandards 3).
+// action.origin: the input element that caused the change; it is not re-rendered.
+function dispatch(action) {
+  const prev = state;
+  const next = reduce(prev, action);
+  if (next === prev) return;
+  // ToDo #14: the undo / redo history is written here (push prev, clear the redo list).
+  state = next;
+  afterChange(prev, action);
+}
+
+function afterChange(prev, a) {
+  if (prev.report !== state.report) autosave();
+  if (prev.settings !== state.settings) saveSettings();
+  hits = computeAllHits(state.report);
+  if (typeof document !== 'undefined' && ui.ready) render(prev, a);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Storage in the browser (ProjectStandards 4)
+// ---------------------------------------------------------------------------------------------
+
+function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function lsSet(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* storage not available */ } }
+function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* storage not available */ } }
+
+function loadSettings() {
+  let s = null;
+  try { s = JSON.parse(lsGet(LS_SETTINGS) || 'null'); } catch (e) { s = null; }
+  const out = { instruction: DEFAULT_INSTRUCTION, descriptions: {}, types: DEFAULT_TYPES.map(t => ({ ...t })) };
+  if (s && typeof s === 'object') {
+    if (typeof s.instruction === 'string') out.instruction = s.instruction;
+    if (s.descriptions && typeof s.descriptions === 'object') {
+      for (const k of FIELD_KEYS) if (typeof s.descriptions[k] === 'string') out.descriptions[k] = s.descriptions[k];
+    }
+    // CldSCS 20261116 - Rapportarten (D-044): the default list only when the settings contain none;
+    // an emptied list stays empty. Entries without name or with a name used twice are skipped.
+    if (Array.isArray(s.types)) {
+      out.types = [];
+      for (const t of s.types) {
+        if (!t || typeof t.name !== 'string' || !t.name.trim() || findType(out.types, t.name)) continue;
+        out.types.push({ name: t.name.trim(), instruction: typeof t.instruction === 'string' ? t.instruction : '' });
+      }
+    }
+  }
+  return out;
+}
+function saveSettings() { lsSet(LS_SETTINGS, JSON.stringify({ version: APP_VERSION, ...state.settings })); }
+function autosave() { if (!restorePending) lsSet(LS_AUTOSAVE, JSON.stringify(fileObject(state.report))); }
+
+// ---------------------------------------------------------------------------------------------
+// User interface
+// ---------------------------------------------------------------------------------------------
+
+// CldSCS 20261116 - typeOpen: edit panel of the Rapportart open (D-044)
+const ui = { ready: false, editors: {}, fields: {}, descOpen: {}, diffOpen: false, currentFile: null, typeOpen: false };
+const $ = (id) => document.getElementById(id);
+function el(tag, props, ...children) {
+  const n = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'dataset') Object.assign(n.dataset, v);
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
+  return n;
+}
+function fieldTitle(key) { return FIELD_NAME[key]; }
+
+// --- Messages ------------------------------------------------------------------------------
+
+let toastTimer = null;
+function toast(text, level) {
+  const t = $('toast');
+  t.textContent = text;
+  t.className = 'toast' + (level ? ' ' + level : '');
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, level === 'error' ? 7000 : 3500);
+}
+function renderMsgs(ul, list) {
+  ul.replaceChildren(...list.map(m => el('li', { class: m.level }, m.text)));
+}
+function askConfirm(text, okLabel) {
+  return new Promise(resolve => {
+    const box = $('confirm');
+    $('confirmText').textContent = text;
+    $('confirmOk').textContent = okLabel;
+    box.hidden = false;
+    const done = (v) => { box.hidden = true; document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+    $('confirmOk').onclick = () => done(true);
+    $('confirmCancel').onclick = () => done(false);
+    document.addEventListener('keydown', onKey, true);
+    $('confirmCancel').focus();
+  });
+}
+// CldSCS 20261114 - Info dialog about the clipboard cloud sync (D-040)
+function showInfo() {
+  const box = $('info');
+  box.hidden = false;
+  const done = () => { box.hidden = true; document.removeEventListener('keydown', onKey, true); $('btnInfo').focus(); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(); } };
+  $('infoClose').onclick = done;
+  box.onclick = (e) => { if (e.target === box) done(); };
+  document.addEventListener('keydown', onKey, true);
+  $('infoClose').focus();
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fallback below */ }
+  const ta = el('textarea', { style: 'position:fixed;left:-9999px;top:0' });
+  ta.value = text;
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+// --- Private data ----------------------------------------------------------------------------
+
+function renderPrivList() {
+  const r = state.report;
+  const act = activeEntries(r);
+  const groups = KINDS.map(kind => {
+    const list = act.filter(e => e.kind === kind).sort((a, b) => a.n - b.n);
+    return el('div', { class: 'priv-group' }, list.map((e, i) => {
+      const last = i === list.length - 1;
+      const only = list.length === 1 && entryIsEmpty(e);
+      const objInput = el('input', { type: 'text', value: e.object, placeholder: 'z. B. ZH 123456', spellcheck: 'false',
+        'aria-label': `Objekt ${e.kind}${e.n}`, dataset: { id: e.id, f: 'object' } });
+      const del = el('button', { class: 'icon', title: 'Zeile löschen', disabled: only, dataset: { del: e.id }, onclick: () => deleteEntry(e.id) }, '✕');
+      const plus = last ? el('button', { class: 'icon', title: 'Weitere Zeile hinzufügen', onclick: () => addEntry(kind) }, '+') : el('span');
+      if (kind === 'P') return el('div', { class: 'priv-row p' }, el('label', null, `Objekt P${e.n}`), objInput, del, plus);
+      const nameInput = el('input', { type: 'text', value: e.name, placeholder: 'Vorname Name', spellcheck: 'false',
+        'aria-label': `${ROLE[kind]} ${e.n}`, dataset: { id: e.id, f: 'name' } });
+      return el('div', { class: 'priv-row' }, el('label', null, `${ROLE[kind]} ${e.n}`), nameInput,
+        el('span', { class: 'olabel' }, `Objekt ${kind}${e.n}`), objInput, del, plus);
+    }));
+  });
+  $('privList').replaceChildren(...groups);
+}
+function addEntry(kind) {
+  dispatch({ type: 'entryAdd', kind });
+  const e = activeEntries(state.report).filter(x => x.kind === kind).pop();
+  const inp = $('privList').querySelector(`input[data-id="${e.id}"]`);
+  if (inp) inp.focus();
+}
+async function deleteEntry(id) {
+  const r = state.report;
+  const e = findEntry(r, id);
+  if (!e) return;
+  if (entryIsUsed(r, id)) {
+    const label = e.kind === 'P' ? `Objekt P${e.n}` : `${ROLE[e.kind]} ${e.n}`;
+    if (!(await askConfirm(MSG.deleteUsed(label), 'Löschen'))) return;
+  }
+  dispatch({ type: 'entryDelete', id });
+}
+
+// --- Editors (notes and Rapport) -------------------------------------------------------------
+
+function makeChip(r, it) {
+  return el('span', { class: 'chip', contenteditable: 'false', dataset: { e: it.e, p: it.p } }, chipText(r, it));
+}
+function isChipNode(n) { return n.nodeType === 1 && n.classList.contains('chip'); }
+
+// CldSCS 20261116 - Format elements of a text run: <b>, <i>, <u> nested (D-041). Returns
+// [outer, inner] or [null, null] without format.
+function fmtWrap(f) {
+  let outer = null, inner = null;
+  for (const c of f) {
+    const n = el(c === 'b' ? 'b' : (c === 'i' ? 'i' : 'u'));
+    if (inner) inner.append(n); else outer = n;
+    inner = n;
+  }
+  return [outer, inner];
+}
+// Appends the items with the hits marked. start = linear offset of the first item.
+function appendInline(parent, r, items, start, fhits) {
+  let pos = start;
+  for (const it of items) {
+    const [outer, inner] = fmtWrap(fmtOf(it));
+    const target = inner || parent;
+    if (isChipItem(it)) { target.append(makeChip(r, it)); pos += 1; }
+    else {
+      const t = textOf(it);
+      let i = 0;
+      for (const h of fhits) {
+        if (h.end <= pos || h.start >= pos + t.length) continue;
+        const s = Math.max(h.start - pos, i), e = Math.min(h.end - pos, t.length);
+        if (e <= s) continue;
+        if (s > i) target.append(t.slice(i, s));
+        target.append(el('span', { class: 'hit ' + h.kind }, t.slice(s, e)));
+        i = e;
+      }
+      if (i < t.length) target.append(t.slice(i));
+      pos += t.length;
+    }
+    if (outer) parent.append(outer);
+  }
+}
+
+// Builds the DOM of a notes content with the hits marked. Newlines stay "\n" (white-space: pre-wrap).
+function buildContent(r, content, fhits) {
+  const frag = document.createDocumentFragment();
+  appendInline(frag, r, content, 0, fhits);
+  const last = content[content.length - 1];
+  if (last !== undefined && !isChipItem(last) && textOf(last).endsWith('\n')) frag.append(el('br', { dataset: { s: '1' } }));
+  return frag;
+}
+
+// CldSCS 20261116 - DOM of the Rapport: one element per line (div, h1 - h3, li in ul / ol), each
+// with data-ln = line index; an empty line holds a <br data-s> (D-041).
+function buildRich(r, rich, fhits) {
+  const frag = document.createDocumentFragment();
+  let list = null, listT = null;
+  splitLines(rich.content).forEach((ln, i) => {
+    const t = rich.blocks[i] || 'p';
+    let node;
+    if (t === 'ul' || t === 'ol') {
+      if (!list || listT !== t) { list = el(t); listT = t; frag.append(list); }
+      node = el('li');
+      list.append(node);
+    } else {
+      list = null; listT = null;
+      node = el(t === 'p' ? 'div' : t);
+      frag.append(node);
+    }
+    node.dataset.ln = String(i);
+    appendInline(node, r, ln.items, ln.start, fhits);
+    if (!node.childNodes.length) node.append(el('br', { dataset: { s: '1' } }));
+  });
+  return frag;
+}
+
+// Reads the DOM of the notes editor back into content items.
+function readNodes(root) {
+  const out = [];
+  const endsNl = () => { const l = out[out.length - 1]; return typeof l === 'string' && l.endsWith('\n'); };
+  const walk = (node) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) out.push(c.data.replace(/ /g, ' ').replace(/​/g, ''));
+      else if (c.nodeType !== 1) continue;
+      else if (isChipNode(c)) out.push({ e: c.dataset.e, p: c.dataset.p });
+      else if (c.nodeName === 'BR') { if (!c.dataset.s) out.push('\n'); }
+      else if (c.nodeName === 'DIV' || c.nodeName === 'P') {
+        if (out.length && !endsNl()) out.push('\n');
+        walk(c);
+      } else walk(c);
+    }
+  };
+  walk(root);
+  const res = normContent(out);
+  return res.length === 1 && res[0] === '\n' ? [] : res;
+}
+
+// CldSCS 20261116 - Reads formatted HTML (Rapport editor, or HTML pasted from Word and other
+// programs) into a Rapport { content, blocks } (D-041). Only bold, italic, underline, headings
+// 1 - 3 and lists are kept; everything else becomes plain text. Hidden text, Word comments and
+// the bullet characters of Word lists are left out.
+// opts.collapse: HTML white space rules (pasted HTML); opts.baseF: formats around the root;
+// opts.chipOk(node): check of a chip element (pasted HTML); without it every chip is accepted.
+const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'BLOCKQUOTE', 'PRE', 'TD', 'TH',
+  'DT', 'DD', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'ADDRESS', 'CENTER', 'CAPTION']);
+const SKIP_TAGS = new Set(['STYLE', 'SCRIPT', 'HEAD', 'TITLE', 'META', 'LINK', 'TEMPLATE', 'IMG', 'SVG', 'OBJECT',
+  'IFRAME', 'NOSCRIPT', 'XML', 'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'CANVAS', 'VIDEO', 'AUDIO']);
+function styleAttr(n) { return (n.getAttribute && n.getAttribute('style') || '').toLowerCase().replace(/\s+/g, ''); }
+function hiddenEl(n) {
+  const st = styleAttr(n);
+  return /display:none|mso-hide:all|visibility:hidden|mso-element:comment|mso-list:ignore/.test(st) ||
+    /msocom/i.test(n.getAttribute && n.getAttribute('class') || '');
+}
+function applyStyleFmt(n, f) {
+  const tag = n.nodeName.toUpperCase();
+  if (tag === 'B' || tag === 'STRONG') f.add('b');
+  if (tag === 'I' || tag === 'EM') f.add('i');
+  if (tag === 'U' || tag === 'INS') f.add('u');
+  const s = n.style;
+  if (!s) return;
+  const fw = s.fontWeight;
+  if (fw) { if (/bold/.test(fw) || parseInt(fw, 10) >= 600) f.add('b'); else if (fw === 'normal' || parseInt(fw, 10) < 600) f.delete('b'); }
+  const fs = s.fontStyle;
+  if (fs) { if (/italic|oblique/.test(fs)) f.add('i'); else if (fs === 'normal') f.delete('i'); }
+  const td = s.textDecorationLine || s.textDecoration;
+  if (td) { if (/underline/.test(td)) f.add('u'); else if (td === 'none') f.delete('u'); }
+}
+function blockTypeOf(n, tag, ctx) {
+  if (tag === 'H1') return 'h1';
+  if (tag === 'H2') return 'h2';
+  if (/^H[3-6]$/.test(tag)) return 'h3';
+  if (tag === 'LI') return ctx.list || 'ul';
+  // List paragraph of Word: style mso-list, bullet in a span with mso-list:Ignore
+  if ((tag === 'P' || tag === 'DIV') && (/mso-list:/.test(styleAttr(n).replace(/mso-list:ignore/g, '')) ||
+      /^MsoListParagraph/i.test(n.getAttribute('class') || ''))) {
+    const b = [...n.querySelectorAll('span')].find(x => /mso-list:ignore/.test(styleAttr(x)));
+    return b && /^\s*(\d+|[a-z]{1,3})[.)]/i.test(b.textContent) ? 'ol' : 'ul';
+  }
+  return 'p';
+}
+function readRich(root, opts) {
+  const o = opts || {};
+  const lines = [];
+  let cur = null;
+  const open = (t) => { cur = { t, items: [], brk: false }; lines.push(cur); };
+  const add = (it, t) => {
+    if (!cur) open(t);
+    else if (cur.brk) open(cur.t);
+    cur.items.push(it);
+  };
+  const walk = (node, ctx) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        let s = c.data.replace(/​/g, '');
+        if (o.collapse) { s = s.replace(/[ \t\r\n\f]+/g, ' '); if ((!cur || cur.brk) && !s.trim()) continue; }
+        s = s.replace(/ /g, ' ');
+        s.split('\n').forEach((part, k) => {
+          if (k > 0) { if (!cur) open(ctx.t); else if (cur.brk) open(cur.t); cur.brk = true; }
+          if (part) add(mkText(part, fmtStr(ctx.f)), ctx.t);
+        });
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+      const tag = c.nodeName.toUpperCase();
+      if (SKIP_TAGS.has(tag) || hiddenEl(c)) continue;
+      if (isChipNode(c) && (!o.chipOk || o.chipOk(c))) { add(mkChip(c.dataset.e, c.dataset.p, fmtStr(ctx.f)), ctx.t); continue; }
+      if (tag === 'BR') {
+        if (c.dataset && c.dataset.s) continue;
+        if (!cur) open(ctx.t); else if (cur.brk) open(cur.t);
+        cur.brk = true;
+        continue;
+      }
+      if (tag === 'UL' || tag === 'OL') { cur = null; walk(c, { ...ctx, list: tag.toLowerCase() }); cur = null; continue; }
+      if (BLOCK_TAGS.has(tag)) {
+        const t = blockTypeOf(c, tag, ctx);
+        if (cur && !cur.items.length && !cur.brk) { if (t !== 'p') cur.t = t; } else open(t);
+        walk(c, { ...ctx, t: cur.t });
+        cur = null;
+        continue;
+      }
+      const f = new Set(ctx.f);
+      applyStyleFmt(c, f);
+      walk(c, { ...ctx, f });
+    }
+  };
+  walk(root, { t: 'p', f: new Set(o.baseF || []), list: null });
+  if (o.collapse) {
+    for (const ln of lines) {
+      const a = ln.items[0], z = ln.items[ln.items.length - 1];
+      if (a && !isChipItem(a)) ln.items[0] = mkText(textOf(a).replace(/^ +/, ''), fmtOf(a));
+      if (z && !isChipItem(z)) ln.items[ln.items.length - 1] = mkText(textOf(ln.items[ln.items.length - 1]).replace(/ +$/, ''), fmtOf(z));
+    }
+  }
+  const items = [], blocks = [];
+  lines.forEach((ln, i) => { if (i) items.push('\n'); items.push(...ln.items); blocks.push(ln.t); });
+  return newRich(items, blocks);
+}
+function isRichEditor(ed) { return ed.classList.contains('rich'); }
+function readAny(ed, root) { return isRichEditor(ed) ? readRich(root).content : readNodes(root); }
+function linearLength(items) { return items.reduce((n, it) => n + itemLength(it), 0); }
+
+function offsetAt(ed, node, off) {
+  const rg = document.createRange();
+  rg.selectNodeContents(ed);
+  rg.setEnd(node, off);
+  return linearLength(readAny(ed, rg.cloneContents()));
+}
+function caretOffset(ed) {
+  const sel = getSelection();
+  if (!sel.rangeCount || !ed.contains(sel.focusNode)) return null;
+  return offsetAt(ed, sel.focusNode, sel.focusOffset);
+}
+// Linear offsets of the selection in an editor, or null
+function selOffsets(ed) {
+  const sel = getSelection();
+  if (!sel.rangeCount) return null;
+  const rg = sel.getRangeAt(0);
+  if (!ed.contains(rg.startContainer) || !ed.contains(rg.endContainer)) return null;
+  return [offsetAt(ed, rg.startContainer, rg.startOffset), offsetAt(ed, rg.endContainer, rg.endOffset)];
+}
+function offsetBefore(ed, node) {
+  const rg = document.createRange();
+  rg.selectNodeContents(ed);
+  rg.setEndBefore(node);
+  return linearLength(readAny(ed, rg.cloneContents()));
+}
+// Range boundary for a linear offset in a rendered notes editor (or in one Rapport line)
+function pointAt(ed, off) {
+  let rem = off, res = null;
+  const walk = (node) => {
+    for (let i = 0; i < node.childNodes.length; i++) {
+      const c = node.childNodes[i];
+      if (c.nodeType === 3) {
+        if (rem <= c.length) { res = [c, rem]; return true; }
+        rem -= c.length;
+      } else if (c.nodeType === 1 && (isChipNode(c) || (c.nodeName === 'BR' && !c.dataset.s))) {
+        if (rem === 0) { res = [node, i]; return true; }
+        rem -= 1;
+        if (rem === 0) { res = [node, i + 1]; return true; }
+      } else if (c.nodeType === 1 && walk(c)) return true;
+    }
+    return false;
+  };
+  walk(ed);
+  if (!res) { const n = ed.lastChild && ed.lastChild.nodeName === 'BR' ? ed.childNodes.length - 1 : ed.childNodes.length; res = [ed, Math.max(0, n)]; }
+  return res;
+}
+// CldSCS 20261116 - Range boundary in the rendered Rapport editor: line by line (data-ln) (D-041)
+function pointAtRich(ed, off) {
+  const lines = [...ed.querySelectorAll('[data-ln]')];
+  let rem = off;
+  for (let i = 0; i < lines.length; i++) {
+    const len = linearLength(readNodes(lines[i]));
+    if (rem <= len || i === lines.length - 1) return pointAt(lines[i], Math.min(rem, len));
+    rem -= len + 1;
+  }
+  return [ed, 0];
+}
+function selectRange(ed, start, end) {
+  const pt = isRichEditor(ed) ? pointAtRich : pointAt;
+  const rg = document.createRange();
+  const a = pt(ed, start), b = pt(ed, end);
+  rg.setStart(a[0], a[1]);
+  rg.setEnd(b[0], b[1]);
+  const sel = getSelection();
+  sel.removeAllRanges();
+  sel.addRange(rg);
+}
+
+function hitsSignature(h) { return h.map(x => `${x.start}-${x.end}-${x.kind}`).join(','); }
+function renderEditor(key) {
+  const ed = ui.editors[key];
+  const r = state.report;
+  if (key === RAPPORT_KEY) {
+    ed.replaceChildren(buildRich(r, r.rapport, hits[key]));
+    ed.classList.toggle('is-empty', !r.rapport.content.length && r.rapport.blocks.length === 1 && r.rapport.blocks[0] === 'p');
+  } else {
+    const content = getContent(r, key);
+    ed.replaceChildren(buildContent(r, content, hits[key]));
+    ed.classList.toggle('is-empty', isEmptyContent(content) && !content.length);
+  }
+  ed.dataset.sig = hitsSignature(hits[key]);
+}
+
+// Marks are refreshed after a pause, so that the caret is not disturbed while typing.
+let redecorateTimer = null;
+function scheduleRedecorate() {
+  clearTimeout(redecorateTimer);
+  redecorateTimer = setTimeout(redecorateAll, 700);
+}
+function redecorateAll() {
+  for (const key of FIELD_KEYS) {
+    const ed = ui.editors[key];
+    if (ed.dataset.sig === hitsSignature(hits[key])) continue;
+    if (document.activeElement === ed) {
+      if (suggest.key === key) { scheduleRedecorate(); continue; }
+      const off = caretOffset(ed);
+      renderEditor(key);
+      if (off !== null) selectRange(ed, off, off);
+    } else renderEditor(key);
+  }
+}
+
+function onEditorInput(key, ev) {
+  const ed = ui.editors[key];
+  if (key === RAPPORT_KEY) {
+    const x = readRich(ed);
+    ed.classList.toggle('is-empty', !x.content.length && x.blocks.length === 1 && !ed.querySelector('li,h1,h2,h3'));
+    dispatch({ type: 'setRich', ...x, origin: key });
+  } else {
+    const content = readNodes(ed);
+    ed.classList.toggle('is-empty', !content.length);
+    dispatch({ type: 'setText', key, content, origin: key });
+  }
+  if (ev && (ev.inputType === 'insertText' || ev.inputType === 'insertCompositionText')) updateSuggest(key);
+  else closeSuggest();
+  scheduleRedecorate();
+}
+
+// Inserts plain text at the caret (Enter in the notes); newlines stay "\n".
+function insertPlainText(key, text) {
+  const ed = ui.editors[key];
+  const sel = getSelection();
+  if (!sel.rangeCount) return;
+  const rg = sel.getRangeAt(0);
+  rg.deleteContents();
+  const t = document.createTextNode(text);
+  rg.insertNode(t);
+  rg.setStartAfter(t);
+  rg.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(rg);
+  const last = ed.lastChild;
+  if (text.endsWith('\n') && !(last && last.nodeName === 'BR' && last.dataset.s)) ed.append(el('br', { dataset: { s: '1' } }));
+  onEditorInput(key);
+}
+
+// --- Clipboard of the editors --------------------------------------------------------------
+// CldSCS 20261116 - Copy, cut, paste and drag in the notes and the Rapport (D-041):
+// copy gives plain text, for the Rapport also HTML with formats (Word), and the program's own
+// type CLIP_TYPE, so that data chips stay data chips when pasted in a field of the program.
+
+// Selected part of an editor as Rapport { content, blocks }, or null
+function selectionRich(ed) {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return null;
+  const rg = sel.getRangeAt(0);
+  if (!ed.contains(rg.commonAncestorContainer)) return null;
+  const frag = rg.cloneContents();
+  if (!isRichEditor(ed)) return newRich(readNodes(frag), []);
+  // Formats of the elements around the selection are not part of the cloned fragment
+  const base = new Set(), chain = [];
+  for (let n = rg.commonAncestorContainer; n && n !== ed; n = n.parentNode) if (n.nodeType === 1) chain.unshift(n);
+  for (const n of chain) if (!BLOCK_TAGS.has(n.nodeName)) applyStyleFmt(n, base);
+  // CldSCS 20261116 - headFrom: Rapport line of the selection start, for the heading numbers (D-045)
+  let s = rg.startContainer.nodeType === 1 ? rg.startContainer : rg.startContainer.parentNode;
+  if (s === ed) s = ed.childNodes[rg.startOffset] || ed.lastChild;
+  const lnEl = s && s.nodeType === 1 ? (s.closest('[data-ln]') || s.querySelector('[data-ln]')) : null;
+  const x = readRich(frag, { baseF: base });
+  if (lnEl && ed.contains(lnEl)) x.headFrom = Number(lnEl.dataset.ln);
+  return x;
+}
+function okFmt(f) { return typeof f === 'string' && /^b?i?u?$/.test(f) ? f : ''; }
+function writeClip(dt, rich, withHtml) {
+  const r = state.report;
+  // CldSCS 20261116 - A part of the Rapport keeps the heading numbers of the whole Rapport (D-045)
+  const hn = rich.headFrom >= 0 ? headingNumbers(r.rapport).slice(rich.headFrom) : headingNumbers(rich);
+  dt.setData('text/plain', richToPlain(r, rich, hn));
+  if (withHtml) dt.setData('text/html', richToHtml(r, rich, hn));
+  const content = rich.content.map(it => isChipItem(it) ? { ...it, t: chipText(r, it) } : it);
+  dt.setData(CLIP_TYPE, JSON.stringify({ app: FILE_APP, content, blocks: rich.blocks }));
+}
+// A chip from the clipboard is kept only if its entry exists in this report with the same text;
+// otherwise it becomes plain text (and is checked like typed text).
+function chipFits(r, e, p, text) {
+  const x = findEntry(r, e);
+  return !!x && !x.deleted && (p === 'name' || p === 'object') && chipText(r, { e, p }) === text;
+}
+function clipToRich(dt, rich) {
+  const r = state.report;
+  const json = dt.getData(CLIP_TYPE);
+  if (json) {
+    try {
+      const x = JSON.parse(json);
+      if (x && x.app === FILE_APP && Array.isArray(x.content)) {
+        const items = x.content.map(it => {
+          if (typeof it === 'string') return it;
+          if (it && typeof it.e === 'string') {
+            return chipFits(r, it.e, it.p, it.t) ? mkChip(it.e, it.p, okFmt(it.f)) : mkText(String(it.t || ''), okFmt(it.f));
+          }
+          return it && typeof it.s === 'string' ? mkText(it.s, okFmt(it.f)) : '';
+        });
+        return newRich(items, Array.isArray(x.blocks) ? x.blocks : []);
+      }
+    } catch (e) { /* invalid data of the own type: the other types are used */ }
+  }
+  if (rich) {
+    const html = dt.getData('text/html');
+    if (html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const x = readRich(doc.body, { collapse: true, chipOk: (n) => chipFits(r, n.dataset.e, n.dataset.p, n.textContent) });
+      if (!richIsEmpty(x) || x.blocks.length > 1) return x;
+    }
+  }
+  const text = (dt.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+  return text ? newRich([text], []) : null;
+}
+// CldSCS 20261116 - Pasted text: exact private data (full name, name word, object) becomes a data
+// chip at once, without the hit menu (D-046). Similar words and unknown plates stay marked.
+// A hit never contains a line break, so the block types of the fragment stay valid.
+function replaceExactHits(r, x) {
+  const noPriv = new Set(r.noPrivate);
+  const found = fieldHits(x.content, buildTerms(r), noPriv).filter(h => h.kind === 'priv' && h.term && !h.term.e.deleted);
+  let content = x.content;
+  for (const h of found.reverse()) {
+    content = spliceContent(content, h.start, h.end, withFormatAt(content, h.start, [{ e: h.term.e.id, p: h.term.part }]));
+  }
+  return { rich: found.length ? newRich(content, x.blocks) : x, count: found.length };
+}
+// Inserts the clipboard / drag data at the selection of the editor
+function insertClip(key, dt) {
+  const ed = ui.editors[key];
+  const offs = selOffsets(ed);
+  if (!offs) return;
+  const clip = clipToRich(dt, key === RAPPORT_KEY);
+  if (!clip) return;
+  const { rich: x, count: replaced } = replaceExactHits(state.report, clip);
+  if (key === RAPPORT_KEY) dispatch({ type: 'setRich', ...spliceRich(state.report.rapport, offs[0], offs[1], x) });
+  else {
+    // Notes: plain text, data chips are kept
+    const items = x.content.map(it => isChipItem(it) ? mkChip(it.e, it.p) : textOf(it));
+    dispatch({ type: 'setText', key, content: spliceContent(state.report.notes, offs[0], offs[1], items) });
+  }
+  renderEditor(key);
+  ed.focus();
+  const pos = offs[0] + linearLength(x.content);
+  selectRange(ed, pos, pos);
+  closeSuggest();
+  scheduleRedecorate();
+  if (replaced) toast(MSG.pasteReplaced(replaced));
+}
+
+// --- Format bar of the Rapport -------------------------------------------------------------
+
+// CldSCS 20261116 - Formats are set in the content model, not with the editing commands of the
+// browser: the command formatBlock of Chrome / Edge does not work on a line with a data chip
+// (contenteditable="false") (D-041).
+// Block type of the selected lines: heading / paragraph set, list toggled.
+function setBlockType(rich, start, end, t) {
+  const lines = splitLines(rich.content);
+  const lineAt = (off) => { let i = 0; while (i + 1 < lines.length && lines[i + 1].start <= off) i++; return i; };
+  const ls = lineAt(start), le = lineAt(end);
+  const sel = rich.blocks.slice(ls, le + 1);
+  const nt = (t === 'ul' || t === 'ol') && sel.every(x => x === t) ? 'p' : t;
+  return newRich(rich.content, rich.blocks.map((x, i) => i >= ls && i <= le ? nt : x));
+}
+// Format c ('b', 'i', 'u') of the range start..end: removed when the whole range has it, else added.
+function toggleFormat(content, start, end, c) {
+  const parts = [];
+  let pos = 0;
+  for (const it of content) {
+    const n = itemLength(it), a = pos, b = pos + n;
+    pos = b;
+    if (isChipItem(it) || b <= start || a >= end) { parts.push({ it, inside: !isChipItem(it) ? false : a >= start && b <= end }); continue; }
+    const t = textOf(it), f = fmtOf(it);
+    const s = Math.max(start, a) - a, e = Math.min(end, b) - a;
+    if (s > 0) parts.push({ it: mkText(t.slice(0, s), f), inside: false });
+    parts.push({ it: mkText(t.slice(s, e), f), inside: true });
+    if (e < n) parts.push({ it: mkText(t.slice(e), f), inside: false });
+  }
+  const inside = parts.filter(p => p.inside && (isChipItem(p.it) || textOf(p.it).trim()));
+  const remove = inside.length > 0 && inside.every(p => fmtOf(p.it).includes(c));
+  return normContent(parts.map(p => {
+    if (!p.inside) return p.it;
+    const set = new Set(fmtOf(p.it));
+    if (remove) set.delete(c); else set.add(c);
+    return isChipItem(p.it) ? mkChip(p.it.e, p.it.p, fmtStr(set)) : mkText(textOf(p.it), fmtStr(set));
+  }));
+}
+function runFormat(kind, arg) {
+  const key = RAPPORT_KEY, ed = ui.editors[key];
+  let offs = selOffsets(ed);
+  if (!offs) { ed.focus(); offs = selOffsets(ed) || [0, 0]; }
+  const rp = state.report.rapport;
+  if (kind === 'char') {
+    // Without a selection: format of the next typed text (editing command of the browser)
+    if (offs[0] === offs[1]) { document.execCommand({ b: 'bold', i: 'italic', u: 'underline' }[arg]); return; }
+    dispatch({ type: 'setRich', content: toggleFormat(rp.content, offs[0], offs[1], arg), blocks: rp.blocks });
+  } else dispatch({ type: 'setRich', ...setBlockType(rp, offs[0], offs[1], arg) });
+  renderEditor(key);
+  ed.focus();
+  selectRange(ed, offs[0], offs[1]);
+  scheduleRedecorate();
+}
+function buildToolbar() {
+  const b = (label, title, kind, arg, style) => el('button', { type: 'button', title, style,
+    onmousedown: (ev) => ev.preventDefault(), onclick: () => runFormat(kind, arg) }, label);
+  return el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Formatierung' },
+    b('F', 'Fett (Ctrl+B)', 'char', 'b', 'font-weight:700'),
+    b('K', 'Kursiv (Ctrl+I)', 'char', 'i', 'font-style:italic'),
+    b('U', 'Unterstrichen (Ctrl+U)', 'char', 'u', 'text-decoration:underline'),
+    el('span', { class: 'gap' }),
+    b('Ü1', 'Überschrift 1', 'block', 'h1'),
+    b('Ü2', 'Überschrift 2', 'block', 'h2'),
+    b('Ü3', 'Überschrift 3', 'block', 'h3'),
+    b('Normal', 'Normaler Absatz', 'block', 'p'),
+    el('span', { class: 'gap' }),
+    b('• Liste', 'Aufzählung (nochmals: aus)', 'block', 'ul'),
+    b('1. Liste', 'Nummerierte Liste (nochmals: aus)', 'block', 'ol'));
+}
+
+function buildField(key, hint) {
+  const isNotes = key === NOTES_KEY, isRich = key === RAPPORT_KEY;
+  const descBtn = el('button', { class: 'icon', title: 'Feldbeschreibung', onclick: () => toggleDesc(key) }, 'ⓘ');
+  // CldSCS 20261116 - One copy button for the whole Rapport, with formatting (D-041)
+  const copyBtn = isRich ? el('button', { class: 'icon', title: 'Rapport mit Formatierung kopieren (für Word)', onclick: copyRapport }, '⧉') : null;
+  const copied = isRich ? el('span', { class: 'copied' }) : null;
+  // CldSCS 20261114 - Button to clear the notes, after confirmation (D-035)
+  // CldSCS 20261114 - Term "Löschen" instead of "Leeren" (D-037)
+  const clearBtn = isNotes ? el('button', { title: 'Notizen löschen', onclick: clearNotes }, 'Löschen') : null;
+  const descTa = el('textarea', { spellcheck: 'false', placeholder: 'Feldbeschreibung: was gehört in dieses Feld? Gilt für alle Rapporte.' });
+  descTa.addEventListener('input', () => dispatch({ type: 'setDescription', key, value: descTa.value, origin: 'desc:' + key }));
+  const desc = el('div', { class: 'desc', hidden: true }, descTa);
+  // CldSCS 20261114 - Spell check off, the text is not sent to a spell check service (D-038)
+  const ed = el('div', { class: 'editor ' + (isRich ? 'rich' : 'notes'), contenteditable: 'true', spellcheck: 'false',
+    'data-hint': hint || '', role: 'textbox', 'aria-multiline': 'true', 'aria-label': FIELD_NAME[key] });
+  const status = el('div', { class: 'status' });
+  // The area has its own heading (Notizen, Rapport); the head of the field holds the buttons
+  const head = el('div', { class: 'fhead' }, isRich ? buildToolbar() : el('div', { class: 'ftitle' }), copied, clearBtn, descBtn, copyBtn);
+  const wrap = el('div', { class: 'field', dataset: { key } }, head, desc, ed, status);
+  ui.editors[key] = ed;
+  ui.fields[key] = { wrap, descBtn, descTa, desc, status, copied };
+  attachEditor(key, ed);
+  return wrap;
+}
+
+function attachEditor(key, ed) {
+  const isRich = key === RAPPORT_KEY;
+  let composing = false;
+  ed.addEventListener('compositionstart', () => { composing = true; });
+  ed.addEventListener('compositionend', () => { composing = false; onEditorInput(key); });
+  ed.addEventListener('input', (ev) => { if (!composing) onEditorInput(key, ev); });
+  ed.addEventListener('beforeinput', (ev) => {
+    if (ev.inputType === 'historyUndo' || ev.inputType === 'historyRedo') { ev.preventDefault(); toast(MSG.noUndo); }
+    // CldSCS 20261116 - Formats only in the Rapport (D-041)
+    if (!isRich && ev.inputType && ev.inputType.startsWith('format')) ev.preventDefault();
+  });
+  ed.addEventListener('keydown', (ev) => {
+    if (suggest.key === key && suggest.items.length) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        suggest.sel = (suggest.sel + (ev.key === 'ArrowDown' ? 1 : -1) + suggest.items.length) % suggest.items.length;
+        renderSuggest();
+        return;
+      }
+      if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); insertSuggestion(suggest.sel); return; }
+      if (ev.key === 'Escape') { ev.preventDefault(); suggest.dismissed = suggest.word; closeSuggest(); return; }
+    }
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+      const k = ev.key.toLowerCase();
+      if (k === 'z' || k === 'y') { ev.preventDefault(); toast(MSG.noUndo); return; }
+      if (k === 'b' || k === 'i' || k === 'u') { ev.preventDefault(); if (isRich) runFormat('char', k); return; }
+    }
+    if (ev.key === 'Enter') {
+      // Rapport: Enter of the browser makes a new line of the same kind; Shift+Enter also a new line
+      if (!isRich) { ev.preventDefault(); insertPlainText(key, '\n'); }
+      else if (ev.shiftKey) { ev.preventDefault(); document.execCommand('insertParagraph'); }
+    }
+  });
+  ed.addEventListener('copy', (ev) => {
+    const x = selectionRich(ed);
+    if (!x) return;
+    ev.preventDefault();
+    writeClip(ev.clipboardData, x, isRich);
+  });
+  ed.addEventListener('cut', (ev) => {
+    const x = selectionRich(ed);
+    if (!x) return;
+    ev.preventDefault();
+    writeClip(ev.clipboardData, x, isRich);
+    document.execCommand('delete');
+  });
+  ed.addEventListener('dragstart', (ev) => {
+    const x = selectionRich(ed);
+    if (!x) return;
+    ev.dataTransfer.clearData();
+    writeClip(ev.dataTransfer, x, isRich);
+  });
+  ed.addEventListener('paste', (ev) => {
+    ev.preventDefault();
+    insertClip(key, ev.clipboardData);
+  });
+  ed.addEventListener('drop', (ev) => {
+    ev.preventDefault();
+    const pos = document.caretRangeFromPoint ? document.caretRangeFromPoint(ev.clientX, ev.clientY) : null;
+    if (!pos || !ed.contains(pos.startContainer)) return;
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(pos);
+    insertClip(key, ev.dataTransfer);
+  });
+  ed.addEventListener('click', (ev) => {
+    const h = ev.target.closest && ev.target.closest('.hit');
+    if (h && ed.contains(h)) showHitMenu(key, offsetBefore(ed, h), h);
+  });
+  ed.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (document.activeElement === ed) return;
+      if (suggest.key === key) closeSuggest(); // only the list of this field
+      redecorateAll();
+    }, 150);
+  });
+}
+
+// --- Suggestions -----------------------------------------------------------------------------
+
+const suggest = { key: null, items: [], sel: 0, node: null, start: 0, end: 0, word: null, dismissed: null };
+
+function updateSuggest(key) {
+  const sel = getSelection();
+  if (!sel.isCollapsed || !sel.rangeCount) return closeSuggest();
+  const node = sel.anchorNode, off = sel.anchorOffset;
+  if (!node || node.nodeType !== 3 || !ui.editors[key].contains(node)) return closeSuggest();
+  const before = node.data.slice(0, off);
+  const m2 = before.match(/[\p{L}\p{N}]+ [\p{L}\p{N}]+$/u);
+  const m1 = before.match(/[\p{L}\p{N}]+$/u);
+  let found = null;
+  for (const m of [m2, m1]) {
+    if (!m) continue;
+    const items = suggestionsFor(state.report, m[0]);
+    if (items.length) { found = { m, items }; break; }
+  }
+  if (!found) return closeSuggest();
+  const word = key + ':' + (off - found.m[0].length);
+  if (suggest.dismissed === word) return closeSuggest();
+  Object.assign(suggest, { key, items: found.items, sel: suggest.word === word ? Math.min(suggest.sel, found.items.length - 1) : 0,
+    node, start: off - found.m[0].length, end: off, word });
+  renderSuggest();
+  const rg = document.createRange();
+  rg.setStart(node, off);
+  rg.collapse(true);
+  const rect = rg.getBoundingClientRect();
+  const box = $('suggest');
+  box.style.left = (rect.left + window.scrollX) + 'px';
+  box.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+  box.hidden = false;
+}
+function renderSuggest() {
+  $('suggest').replaceChildren(...suggest.items.map((it, i) => el('div', {
+    class: i === suggest.sel ? 'sel' : '',
+    onmousedown: (ev) => { ev.preventDefault(); insertSuggestion(i); },
+  }, entryValue(it.e, it.p), el('small', null, '– ' + partLabel(it.e, it.p)))));
+}
+function closeSuggest() {
+  suggest.key = null;
+  suggest.items = [];
+  const box = document.getElementById('suggest');
+  if (box) box.hidden = true;
+}
+function insertSuggestion(i) {
+  const it = suggest.items[i];
+  const key = suggest.key;
+  if (!it || !key) return;
+  const { node, start, end } = suggest;
+  const rg = document.createRange();
+  rg.setStart(node, start);
+  rg.setEnd(node, end);
+  rg.deleteContents();
+  const chip = makeChip(state.report, { e: it.e.id, p: it.p });
+  const next = node.data.charAt(start);
+  const space = document.createTextNode(next === ' ' ? '' : ' ');
+  rg.insertNode(space);
+  rg.insertNode(chip);
+  const sel = getSelection();
+  const after = document.createRange();
+  if (space.length) after.setStart(space, 1); else after.setStartAfter(chip);
+  after.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(after);
+  closeSuggest();
+  onEditorInput(key);
+}
+
+// --- Hit menu ("Ersetzen", "als Objekt erfassen", "kein Privatdatum") -----------------------
+
+// CldSCS 20261116 - A hit can be split by a format change: any part of it finds the hit (D-041)
+function hitAt(key, off) { return hits[key].find(h => h.start <= off && off < h.end) || null; }
+function hitActions(key, h) {
+  const r = state.report;
+  const acts = [];
+  let info = '';
+  if (h.term) {
+    const e = h.term.e;
+    if (e.deleted) info = MSG.hitDeleted;
+    else {
+      info = h.kind === 'priv' ? MSG.hitPriv(partLabel(e, h.term.part)) : MSG.hitSim(entryValue(e, h.term.part), partLabel(e, h.term.part));
+      acts.push({ label: `Ersetzen durch ‹${entryValue(e, h.term.part)}›`,
+        run: () => dispatch({ type: 'replaceRange', key, start: h.start, end: h.end, items: [{ e: e.id, p: h.term.part }] }) });
+    }
+  } else info = MSG.hitPlate;
+  if (!h.term || h.term.part === 'object' || /^[A-Z]{2} ?\d{1,6}$/.test(h.text)) {
+    if (/^[A-Z]{2} ?\d{1,6}$/.test(h.text)) {
+      acts.push({ label: `Als Objekt P${pTarget(r).n} erfassen`, run: () => dispatch({ type: 'captureObject', key, start: h.start, end: h.end, target: 'P', text: h.text }) });
+      for (const e of activeEntries(r)) {
+        if (e.kind !== 'P' && e.name.trim() && !e.object.trim()) {
+          acts.push({ label: `Als Objekt ${e.kind}${e.n} erfassen (${e.name.trim()})`,
+            run: () => dispatch({ type: 'captureObject', key, start: h.start, end: h.end, target: e.id, text: h.text }) });
+        }
+      }
+    }
+  }
+  acts.push({ label: 'Kein Privatdatum', run: () => dispatch({ type: 'addNoPrivate', text: h.text }) });
+  return { info, acts };
+}
+function showHitMenu(key, start, anchor) {
+  const h = hitAt(key, start);
+  if (!h) { redecorateAll(); return; }
+  closeSuggest();
+  const { info, acts } = hitActions(key, h);
+  const box = $('popup');
+  box.replaceChildren(el('p', null, `„${h.text}“: ${info}`),
+    ...acts.map(a => el('button', { onclick: () => { box.hidden = true; a.run(); } }, a.label)));
+  const rect = anchor.getBoundingClientRect();
+  box.style.left = (rect.left + window.scrollX) + 'px';
+  box.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+  box.hidden = false;
+}
+
+// --- Field descriptions and copy of the Rapport ----------------------------------------------
+
+function toggleDesc(key) {
+  ui.descOpen[key] = !ui.descOpen[key];
+  const f = ui.fields[key];
+  f.desc.hidden = !ui.descOpen[key];
+  if (ui.descOpen[key]) f.descTa.focus();
+}
+// CldSCS 20261116 - Whole Rapport as HTML with formats (for Word) and as plain text (D-041).
+// The copy event of the page is used first: it writes the HTML as given; the clipboard API is
+// the fallback. stopPropagation: the copy handler of the editors must not replace the data.
+async function copyRich(html, plain) {
+  let ok = false;
+  const onCopy = (ev) => {
+    ev.clipboardData.setData('text/html', html);
+    ev.clipboardData.setData('text/plain', plain);
+    ev.preventDefault();
+    ev.stopPropagation();
+    ok = true;
+  };
+  document.addEventListener('copy', onCopy, true);
+  try { document.execCommand('copy'); } catch (e) { ok = false; } finally { document.removeEventListener('copy', onCopy, true); }
+  if (ok) return true;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
+    return true;
+  } catch (e) { return false; }
+}
+async function copyRapport() {
+  const r = state.report;
+  if (await copyRich(richToHtml(r, r.rapport), richToPlain(r, r.rapport))) { dispatch({ type: 'markCopied' }); toast(MSG.copiedRapport); }
+  else toast(MSG.copyFailed, 'error');
+}
+
+function renderRapportStatus() {
+  const rp = state.report.rapport;
+  const f = ui.fields[RAPPORT_KEY];
+  f.wrap.classList.toggle('imported', !!rp.original);
+  f.copied.textContent = rp.copied ? '✓ kopiert' : '';
+  const parts = [];
+  if (rp.original) {
+    parts.push(el('span', { class: 'badge' }, 'Von KI übernommen'),
+      el('button', { class: 'small', onclick: () => { ui.diffOpen = !ui.diffOpen; renderRapportStatus(); } },
+        ui.diffOpen ? 'Änderungen ausblenden' : 'Änderungen anzeigen'),
+      el('button', { class: 'small', onclick: () => dispatch({ type: 'restoreOriginal' }) }, 'Original wiederherstellen'));
+    if (ui.diffOpen) {
+      parts.push(el('div', { class: 'diff' },
+        el('div', null, el('h4', null, 'Vorher'), richToPlain(state.report, rp.original)),
+        el('div', null, el('h4', null, 'Nachher'), richToPlain(state.report, rp))));
+    }
+  } else ui.diffOpen = false;
+  if (rp.warnings.length) {
+    const ul = el('ul', { class: 'msgs' });
+    renderMsgs(ul, rp.warnings);
+    parts.push(ul);
+  }
+  f.status.replaceChildren(...parts);
+}
+
+// --- Rapportart ------------------------------------------------------------------------------
+
+// CldSCS 20261116 - Selection list beside "Rapport" and edit panel of the chosen Rapportart (D-044).
+// origin: input element that caused the change; its value is not overwritten while typing.
+function renderRapportType(origin) {
+  const types = state.settings.types, cur = state.report.rapportType;
+  const t = findType(types, cur);
+  const opts = [el('option', { value: '' }, '– keine –'), ...types.map(x => el('option', { value: x.name }, x.name))];
+  if (cur && !t) opts.push(el('option', { value: cur }, MSG.typeMissing(cur)));
+  const sel = $('rtype');
+  sel.replaceChildren(...opts);
+  sel.value = t ? t.name : cur;
+  const btn = $('btnType');
+  btn.classList.toggle('has', !!(t && t.instruction.trim()));
+  btn.setAttribute('aria-expanded', String(!!ui.typeOpen));
+  $('typeBox').hidden = !ui.typeOpen;
+  $('typeEdit').hidden = !t;
+  $('typeNone').hidden = !!t;
+  $('btnTypeDel').disabled = !t;
+  if (!t) return;
+  if (origin !== 'typeName') { $('typeName').value = t.name; $('typeMsg').replaceChildren(); }
+  if (origin !== 'typeInstr') $('typeInstr').value = t.instruction;
+}
+function toggleTypeBox(open) {
+  ui.typeOpen = open === undefined ? !ui.typeOpen : open;
+  renderRapportType(null);
+}
+function onTypeNameInput() {
+  const own = findType(state.settings.types, state.report.rapportType);
+  if (!own) return;
+  const v = $('typeName').value;
+  const err = typeNameError(state.settings.types, v, own.name);
+  renderMsgs($('typeMsg'), err ? [{ level: 'error', text: err }] : []);
+  // An invalid name is not taken over; on leaving the field the valid name is shown again
+  if (!err) dispatch({ type: 'typeRename', from: own.name, to: v.trim(), origin: 'typeName' });
+}
+function addType() {
+  toggleTypeBox(true);
+  dispatch({ type: 'typeAdd' });
+  $('typeName').focus();
+  $('typeName').select();
+}
+async function deleteType() {
+  const t = findType(state.settings.types, state.report.rapportType);
+  if (!t) return;
+  if (!(await askConfirm(MSG.typeDeleteAsk(t.name), 'Löschen'))) return;
+  dispatch({ type: 'typeDelete', name: t.name });
+  toast(MSG.typeDeleted(t.name));
+}
+
+// --- KI area ---------------------------------------------------------------------------------
+
+function renderExport() {
+  $('kiOut').value = reportExportText(state.report);
+}
+function renderCheck() {
+  const list = blockingHits(hits);
+  $('btnCopyFull').disabled = list.length > 0;
+  $('btnCopyShort').disabled = list.length > 0;
+  const box = $('check');
+  if (!list.length) { box.className = ''; box.replaceChildren(); return; }
+  box.className = 'check';
+  box.replaceChildren(el('p', null, MSG.checkTitle), el('ul', null, list.map(({ key, hit }) => {
+    const { info, acts } = hitActions(key, hit);
+    return el('li', null, el('span', { class: 't' }, el('b', null, fieldTitle(key)), `: „${hit.text}“ – ${info}`),
+      el('button', { class: 'small', onclick: () => showInField(key, hit) }, 'Anzeigen'),
+      acts.filter(a => !a.label.startsWith('Als Objekt')).map(a => el('button', { class: 'small', onclick: a.run }, a.label)));
+  })));
+}
+function showInField(key, hit) {
+  const ed = ui.editors[key];
+  // CldSCS 20261116 - The Rapport is selected line by line on its rendered form (D-041)
+  if (key === RAPPORT_KEY) renderEditor(key);
+  ed.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  ed.focus();
+  selectRange(ed, hit.start, hit.end);
+}
+function renderKiNotes() {
+  const box = $('kiNotes');
+  const c = state.report.kiNotes;
+  box.classList.toggle('empty', isEmptyContent(c));
+  if (isEmptyContent(c)) box.replaceChildren(MSG.noKiNotes);
+  else box.replaceChildren(buildContent(state.report, c, []));
+}
+async function copyExport(full) {
+  if (blockingHits(hits).length) return;
+  // CldSCS 20261114 - Short export: only fields changed since the last import (D-036)
+  const keys = full ? FIELD_KEYS : changedKiKeys(state.report);
+  if (!keys.length) { toast(MSG.noKiChanges, 'warn'); return; }
+  const text = full ? fullExportText(state) : shortExportText(state, keys);
+  const snap = kiSnapshot(state.report);
+  if (!(await copyText(text))) { toast(MSG.copyFailed, 'error'); return; }
+  dispatch({ type: 'kiSent', full, fields: Object.fromEntries(keys.map(k => [k, snap[k]])) });
+  const all = keys.length === FIELD_KEYS.length;
+  toast(full || all ? MSG.copiedKi : MSG.copiedKiChanged(keys.map(k => FIELD_NAME[k]).join(', ')));
+}
+function runImport() {
+  const res = computeImport(state.report, state.report.kiIn);
+  dispatch({ type: 'importKi', ...res });
+  const top = res.log.find(l => l.level === 'error') || res.log[0];
+  toast(top.text, top.level === 'error' ? 'error' : (res.log.some(l => l.level === 'warn') ? 'warn' : ''));
+}
+
+// --- Rendering after a change ----------------------------------------------------------------
+
+function render(prev, a) {
+  const r = state.report, pr = prev.report;
+  if (r.entries !== pr.entries) {
+    if (a.origin !== 'privat') renderPrivList();
+    else {
+      // Only the enabled state of the delete buttons; the inputs keep the focus
+      for (const b of $('privList').querySelectorAll('button[data-del]')) {
+        const e = findEntry(r, b.dataset.del);
+        b.disabled = activeEntries(r).filter(x => x.kind === e.kind).length === 1 && entryIsEmpty(e);
+      }
+    }
+    renderMsgs($('privWarn'), privateWarnings(r));
+    document.querySelectorAll('.chip').forEach(c => { c.textContent = chipText(r, { e: c.dataset.e, p: c.dataset.p }); });
+  }
+  // CldSCS 20261116 - Rapport: also a change of the block types alone is rendered (D-041)
+  if (r.notes !== pr.notes && a.origin !== NOTES_KEY) renderEditor(NOTES_KEY);
+  if ((r.rapport.content !== pr.rapport.content || r.rapport.blocks !== pr.rapport.blocks) && a.origin !== RAPPORT_KEY) renderEditor(RAPPORT_KEY);
+  if (r.rapport !== pr.rapport || r.entries !== pr.entries) renderRapportStatus();
+  if (state.settings !== prev.settings) renderSettings(a.origin);
+  // CldSCS 20261116 - D-044
+  if (state.settings.types !== prev.settings.types || r.rapportType !== pr.rapportType) renderRapportType(a.origin);
+  if (r.kiIn !== pr.kiIn && a.origin !== 'kiIn') $('kiIn').value = r.kiIn;
+  if (r.kiLog !== pr.kiLog) renderMsgs($('kiLog'), r.kiLog);
+  if (r.kiNotes !== pr.kiNotes || r.entries !== pr.entries) renderKiNotes();
+  renderExport();
+  renderCheck();
+  scheduleRedecorate();
+}
+function renderSettings(origin) {
+  const s = state.settings;
+  if (origin !== 'instr') $('instr').value = s.instruction;
+  for (const key of FIELD_KEYS) {
+    const f = ui.fields[key];
+    const v = s.descriptions[key] || '';
+    if (origin !== 'desc:' + key) f.descTa.value = v;
+    f.descBtn.classList.toggle('has', !!v.trim());
+  }
+}
+function renderAll() {
+  const r = state.report;
+  renderPrivList();
+  renderMsgs($('privWarn'), privateWarnings(r));
+  for (const key of FIELD_KEYS) renderEditor(key);
+  renderRapportStatus();
+  renderSettings(null);
+  renderRapportType(null); // CldSCS 20261116 - D-044
+  $('kiIn').value = r.kiIn;
+  renderMsgs($('kiLog'), r.kiLog);
+  renderKiNotes();
+  renderExport();
+  renderCheck();
+}
+function renderFileName() {
+  $('fileName').textContent = ui.currentFile ? ui.currentFile.name : '';
+}
+
+// --- Open, save, save as, clear (ProjectDocumentation 4.9) -----------------------------------
+
+const FILE_TYPES = [{ description: 'Rapport', accept: { 'application/json': ['.json'] } }];
+function defaultFileName() { return `Rapport_${todayStamp()}.rapport.json`; }
+
+function loadText(text, name, handle) {
+  let parsed;
+  try { parsed = parseReportFile(JSON.parse(text)); } catch (e) { toast(MSG.invalidFile, 'error'); return false; }
+  resolveRestore(false);
+  ui.diffOpen = false;
+  dispatch({ type: 'loadReport', report: parsed.report });
+  ui.currentFile = { name, handle: handle || null };
+  renderFileName();
+  if (parsed.version && compareVersion(parsed.version, APP_VERSION) > 0) toast(MSG.newerFile(parsed.version), 'warn');
+  else toast(MSG.opened(name));
+  return true;
+}
+async function openReport() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [h] = await window.showOpenFilePicker({ types: FILE_TYPES, multiple: false });
+      const f = await h.getFile();
+      loadText(await f.text(), f.name, h);
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      // File System Access API not usable here: use the file input (D-031)
+    }
+  }
+  $('fileInput').value = '';
+  $('fileInput').click();
+}
+async function writeHandle(h) {
+  const w = await h.createWritable();
+  await w.write(JSON.stringify(fileObject(state.report), null, 2));
+  await w.close();
+}
+function downloadReport(name) {
+  const blob = new Blob([JSON.stringify(fileObject(state.report), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  ui.currentFile = { name, handle: null };
+  renderFileName();
+  toast(MSG.downloaded(name));
+}
+async function saveReport() {
+  const f = ui.currentFile;
+  if (!f || !f.handle) return saveReportAs();
+  try {
+    await writeHandle(f.handle);
+    toast(MSG.saved(f.name));
+  } catch (e) {
+    if (e.name === 'NotAllowedError') toast(MSG.saveDenied, 'error');
+    else downloadReport(f.name);
+  }
+}
+async function saveReportAs() {
+  const name = ui.currentFile ? ui.currentFile.name : defaultFileName();
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: name, types: FILE_TYPES });
+      await writeHandle(h);
+      ui.currentFile = { name: h.name, handle: h };
+      renderFileName();
+      toast(MSG.saved(h.name));
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError') { toast(MSG.saveDenied, 'error'); return; }
+    }
+  }
+  downloadReport(name);
+}
+// CldSCS 20261114 - Clear only the notes field (D-035)
+async function clearNotes() {
+  if (isEmptyContent(state.report.notes)) return;
+  if (!(await askConfirm(MSG.notesClearAsk, 'Löschen'))) return;
+  dispatch({ type: 'setText', key: NOTES_KEY, content: [] });
+  if (ui.editors[NOTES_KEY]) ui.editors[NOTES_KEY].focus();
+}
+async function clearReport() {
+  // CldSCS 20261114 - Confirm button "Löschen" instead of "Clear" (D-037)
+  if (!(await askConfirm(MSG.clearAsk, 'Löschen'))) return;
+  resolveRestore(false);
+  ui.diffOpen = false;
+  ui.currentFile = null;
+  renderFileName();
+  dispatch({ type: 'clearReport' });
+  toast(MSG.cleared);
+}
+
+// Auto save restore offer at start
+function offerRestore() {
+  let parsed = null, saved = '';
+  try {
+    const obj = JSON.parse(lsGet(LS_AUTOSAVE) || 'null');
+    if (obj) { parsed = parseReportFile(obj); saved = obj.saved || ''; }
+  } catch (e) { parsed = null; }
+  if (!parsed || !reportHasContent(parsed.report)) return;
+  restorePending = parsed.report;
+  const d = saved ? new Date(saved) : null;
+  $('restoreText').textContent = MSG.restoreOffer(d && !isNaN(d) ? d.toLocaleString('de-CH') : '?');
+  $('restore').hidden = false;
+}
+function resolveRestore(restore) {
+  if (!restorePending) return;
+  const rep = restorePending;
+  restorePending = null;
+  $('restore').hidden = true;
+  if (restore) { dispatch({ type: 'loadReport', report: rep }); toast(MSG.restored); }
+  autosave();
+}
+
+// --- Start -----------------------------------------------------------------------------------
+
+function start() {
+  state = { report: newReport(), settings: loadSettings() };
+  hits = computeAllHits(state.report);
+  $('ver').textContent = APP_VERSION;
+  document.title = `RapportAssistent ${APP_VERSION}`;
+
+  $('secNotes').append(buildField(NOTES_KEY, NOTES_HINT));
+  // CldSCS 20261116 - One Rapport field directly below the notes (D-041); new lines of the browser
+  // editing are <div> elements
+  $('secRapport').append(buildField(RAPPORT_KEY, RAPPORT_HINT));
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) { /* default of the browser */ }
+
+  $('privList').addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (t.dataset && t.dataset.id) dispatch({ type: 'entryUpdate', id: t.dataset.id, field: t.dataset.f, value: t.value, origin: 'privat' });
+  });
+  $('instr').addEventListener('input', (ev) => dispatch({ type: 'setInstruction', value: ev.target.value, origin: 'instr' }));
+  $('kiIn').addEventListener('input', (ev) => dispatch({ type: 'setKiIn', value: ev.target.value, origin: 'kiIn' }));
+  // CldSCS 20261116 - Rapportart: selection, edit panel, new, delete (D-044)
+  $('rtype').addEventListener('change', (ev) => dispatch({ type: 'setRapportType', name: ev.target.value, origin: 'rtype' }));
+  $('btnType').addEventListener('click', () => toggleTypeBox());
+  $('typeName').addEventListener('input', onTypeNameInput);
+  $('typeName').addEventListener('blur', () => renderRapportType(null));
+  $('typeInstr').addEventListener('input', (ev) => dispatch({ type: 'typeInstruction', name: state.report.rapportType, value: ev.target.value, origin: 'typeInstr' }));
+  $('btnTypeNew').addEventListener('click', addType);
+  $('btnTypeDel').addEventListener('click', deleteType);
+  $('btnCopyFull').addEventListener('click', () => copyExport(true));
+  $('btnCopyShort').addEventListener('click', () => copyExport(false));
+  $('btnImport').addEventListener('click', runImport);
+  $('btnOpen').addEventListener('click', openReport);
+  $('btnSave').addEventListener('click', saveReport);
+  $('btnSaveAs').addEventListener('click', saveReportAs);
+  $('btnClear').addEventListener('click', clearReport);
+  // CldSCS 20261114 - Info dialog, closed with "Schliessen", Esc or a click beside the dialog (D-040)
+  $('btnInfo').addEventListener('click', showInfo);
+  $('btnRestore').addEventListener('click', () => resolveRestore(true));
+  $('btnDiscard').addEventListener('click', () => resolveRestore(false));
+  $('fileInput').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (f) loadText(await f.text(), f.name, null);
+  });
+  document.addEventListener('mousedown', (ev) => {
+    const p = $('popup');
+    if (!p.hidden && !p.contains(ev.target)) p.hidden = true;
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') $('popup').hidden = true; });
+
+  ui.ready = true;
+  renderAll();
+  saveSettings(); // writes the default general KI instruction on the first start (D-029)
+  offerRestore();
+}
+
+if (typeof document !== 'undefined' && document.getElementById) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+}
+</script>
+</body>
+</html>
